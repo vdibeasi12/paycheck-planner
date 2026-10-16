@@ -2,7 +2,7 @@
 
 import { isNativeApp, isIOSApp, useIsIOSApp } from "@/lib/platform";
 import {
-  getIAPPackages,
+  loadIAPPackages,
   purchaseIAPPackage,
   restoreIAPPurchases,
   type IAPPackage,
@@ -41,11 +41,17 @@ export default function PricingPage() {
   const [storePrices, setStorePrices] = useState<Record<string, string>>({});
   const [restoring, setRestoring] = useState(false);
   const [restoreMessage, setRestoreMessage] = useState<string | null>(null);
+  // iOS only: whether the App Store subscriptions have loaded. "error" shows
+  // a visible notice with a Try again button instead of a paywall that has
+  // nothing to sell (App Review 2.1(b), Oct 2026).
+  const [storeStatus, setStoreStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [storeReloadKey, setStoreReloadKey] = useState(0);
 
   useEffect(() => {
     if (ios !== true) return;
     let cancelled = false;
-    getIAPPackages().then((packages) => {
+    setStoreStatus("loading");
+    loadIAPPackages().then(({ packages, error: loadError }) => {
       if (cancelled) return;
       const map: Record<string, string> = {};
       for (const p of packages) {
@@ -53,11 +59,12 @@ export default function PricingPage() {
         map[p.product.identifier] = p.product.priceString;
       }
       setStorePrices(map);
+      setStoreStatus(loadError ? "error" : "ready");
     });
     return () => {
       cancelled = true;
     };
-  }, [ios]);
+  }, [ios, storeReloadKey]);
 
   function storePriceFor(tier: Tier): string | null {
     if (ios !== true) return null;
@@ -130,18 +137,31 @@ export default function PricingPage() {
 
     try {
       setLoadingId(tier.id);
-      const packages = await getIAPPackages();
+      const { packages, error: loadError } = await loadIAPPackages();
       const pkg = packages.find(
         (p) => p.identifier === packageId || p.product.identifier === packageId
       );
       if (!pkg) {
         console.error(
-          `No RevenueCat package found for identifier "${packageId}". Check the offering configuration in RevenueCat matches lib/plans.ts.`
+          loadError
+            ? `Could not load App Store subscriptions: ${loadError}`
+            : `No RevenueCat package found for identifier "${packageId}". Check the offering configuration in RevenueCat matches lib/plans.ts.`
         );
         setError(
-          `This plan isn't available right now. Please try again later or email ${BRAND.supportEmail}.`
+          `We couldn't load App Store subscriptions. Check your connection and tap the plan again. If it keeps happening, email ${BRAND.supportEmail}.`
         );
+        setStoreStatus("error");
         return;
+      }
+      if (storeStatus !== "ready") {
+        // The mount-time load failed but this one worked -- show real prices.
+        const map: Record<string, string> = {};
+        for (const p of packages) {
+          map[p.identifier] = p.product.priceString;
+          map[p.product.identifier] = p.product.priceString;
+        }
+        setStorePrices(map);
+        setStoreStatus("ready");
       }
 
       const result = await purchaseIAPPackage(pkg);
@@ -301,6 +321,33 @@ export default function PricingPage() {
             className="mx-auto mt-8 max-w-xl rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-center text-sm text-rose-200"
           >
             {error}
+          </div>
+        )}
+
+        {/* iOS: App Store subscriptions loading / failed to load. */}
+        {ios === true && storeStatus === "loading" && (
+          <p role="status" className="mx-auto mt-8 max-w-xl text-center text-sm text-slate-400">
+            Loading App Store prices...
+          </p>
+        )}
+        {ios === true && storeStatus === "error" && (
+          <div
+            role="alert"
+            className="mx-auto mt-8 max-w-xl rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-center text-sm text-amber-100"
+          >
+            {"We couldn't load App Store subscriptions. Check your connection and try again."}
+            <div className="mt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setStoreReloadKey((k) => k + 1);
+                }}
+                className="rounded-lg border border-amber-400/60 px-4 py-2 text-sm font-semibold text-amber-100 hover:bg-amber-500/20"
+              >
+                Try again
+              </button>
+            </div>
           </div>
         )}
 

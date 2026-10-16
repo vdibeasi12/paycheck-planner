@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { isNativeApp, useIsIOSApp } from "@/lib/platform"
-import { getIAPPackages, purchaseIAPPackage } from "@/lib/iap"
+import { loadIAPPackages, purchaseIAPPackage } from "@/lib/iap"
 import { planForPriceId, TIERS } from "@/lib/plans"
 import { supabase } from "@/lib/supabase/client"
 
@@ -47,12 +47,17 @@ export default function PaywallOverlay({
 
     setLoading(true)
     try {
-      const packages = await getIAPPackages()
+      const { packages, error: loadError } = await loadIAPPackages()
       const pkg = packages.find(
         (p) => p.identifier === packageId || p.product.identifier === packageId
       )
       if (!pkg) {
-        setError("This feature isn't available right now.")
+        console.error(
+          loadError
+            ? `Could not load App Store subscriptions: ${loadError}`
+            : `No RevenueCat package found for identifier "${packageId}"`
+        )
+        setError("We couldn't load App Store subscriptions. Check your connection and tap Upgrade Now again.")
         return
       }
       const result = await purchaseIAPPackage(pkg)

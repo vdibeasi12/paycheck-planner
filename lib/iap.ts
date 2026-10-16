@@ -1,4 +1,4 @@
-﻿// lib/iap.ts
+// lib/iap.ts
 // Thin wrapper around the RevenueCat Capacitor SDK (@revenuecat/purchases-capacitor),
 // which bridges to native StoreKit on iOS. This is the ONLY purchase path that
 // should ever run inside the iOS app -- App Store Guideline 3.1.1 requires paid
@@ -10,6 +10,18 @@
 // All calls are dynamic-imported and guarded by isIOSApp() so this never enters
 // the web bundle or runs during SSR, matching the existing pattern in
 // NativeInit.tsx and lib/platform.ts.
+//
+// Oct 15 2026 (App Review rejection, Guideline 2.1(b) "the subscription failed
+// to load"): every SDK call now goes through ensureConfigured() first.
+// Previously only NativeInit.tsx configured the SDK, asynchronously, while the
+// pricing page and PaywallOverlay called getOfferings() on mount without
+// waiting for it. The iOS shell loads this web app from a remote URL, so every
+// full page load re-runs this module with `configured = false` -- on a cold
+// load of /pricing the offerings request could beat configure() and fail,
+// leaving the paywall with nothing to sell. A failed configure() also used to
+// leave a rejected promise cached forever, so IAP stayed dead for the rest of
+// that page. Offerings loading now also retries with backoff and reports the
+// failure instead of silently returning an empty list.
 "use client";
 
 import { isIOSApp } from "@/lib/platform";
@@ -20,8 +32,78 @@ import { tierFromEntitlementIds, type TierId } from "@/lib/plans";
 // expose in the client bundle (same trust level as a Stripe publishable key).
 const REVENUECAT_IOS_API_KEY = process.env.NEXT_PUBLIC_REVENUECAT_IOS_API_KEY;
 
+// Offerings load attempts and the wait before each retry. StoreKit product
+// fetches in the review sandbox can be slow or fail transiently on the first
+// call after launch, so give it three tries over ~3.5 seconds before telling
+// the user anything went wrong.
+const OFFERINGS_RETRY_DELAYS_MS = [0, 1000, 2500];
+
 let configured = false;
 let configuringPromise: Promise<void> | null = null;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function errorMessage(err: unknown): string {
+  if (err && typeof err === "object") {
+    const e = err as { message?: unknown; code?: unknown; readableErrorCode?: unknown };
+    const parts: string[] = [];
+    if (typeof e.readableErrorCode === "string") parts.push(e.readableErrorCode);
+    else if (e.code !== undefined) parts.push(String(e.code));
+    if (typeof e.message === "string") parts.push(e.message);
+    if (parts.length) return parts.join(": ");
+  }
+  return String(err);
+}
+
+/**
+ * Make sure the native RevenueCat SDK is configured before any call that
+ * needs it. Safe to call any number of times, from anywhere, concurrently --
+ * all callers share one in-flight configure. If the native SDK was already
+ * configured by an earlier page load in this same app session it is reused
+ * rather than configured a second time. A failure clears the cached promise
+ * so the next call tries again instead of failing forever.
+ */
+async function ensureConfigured(appUserId?: string): Promise<void> {
+  if (configured) return;
+  if (!REVENUECAT_IOS_API_KEY) {
+    throw new Error(
+      "NEXT_PUBLIC_REVENUECAT_IOS_API_KEY is not set -- IAP disabled"
+    );
+  }
+  if (configuringPromise) return configuringPromise;
+
+  configuringPromise = (async () => {
+    const { Purchases, LOG_LEVEL } = await import(
+      "@revenuecat/purchases-capacitor"
+    );
+    let alreadyConfigured = false;
+    try {
+      const status = await Purchases.isConfigured();
+      alreadyConfigured = !!status?.isConfigured;
+    } catch {
+      alreadyConfigured = false;
+    }
+    if (!alreadyConfigured) {
+      if (process.env.NODE_ENV !== "production") {
+        await Purchases.setLogLevel({ level: LOG_LEVEL.DEBUG });
+      }
+      await Purchases.configure({
+        apiKey: REVENUECAT_IOS_API_KEY,
+        appUserID: appUserId,
+      });
+    }
+    configured = true;
+  })();
+
+  try {
+    await configuringPromise;
+  } catch (err) {
+    configuringPromise = null;
+    throw err;
+  }
+}
 
 /**
  * Configure the RevenueCat SDK. Safe to call multiple times -- only the
@@ -34,48 +116,33 @@ let configuringPromise: Promise<void> | null = null;
  */
 export async function configureIAP(appUserId?: string): Promise<void> {
   if (!isIOSApp()) return;
-  if (!REVENUECAT_IOS_API_KEY) {
-    console.error(
-      "configureIAP: NEXT_PUBLIC_REVENUECAT_IOS_API_KEY is not set -- IAP disabled"
-    );
-    return;
+  try {
+    await ensureConfigured(appUserId);
+  } catch (err) {
+    console.error("configureIAP failed:", errorMessage(err));
   }
-  if (configured) return;
-  if (configuringPromise) return configuringPromise;
-
-  configuringPromise = (async () => {
-    const { Purchases, LOG_LEVEL } = await import(
-      "@revenuecat/purchases-capacitor"
-    );
-    if (process.env.NODE_ENV !== "production") {
-      await Purchases.setLogLevel({ level: LOG_LEVEL.DEBUG });
-    }
-    await Purchases.configure({
-      apiKey: REVENUECAT_IOS_API_KEY,
-      appUserID: appUserId,
-    });
-    configured = true;
-  })();
-
-  return configuringPromise;
 }
 
 /**
  * Associate the current RevenueCat customer with our Supabase user id.
  * Call this right after Supabase auth resolves (sign-in, or an already-
  * warm session on app launch) so purchases attribute to the right account.
- * No-ops outside the iOS app or before configureIAP() has run.
+ * No-ops outside the iOS app.
  */
 export async function loginIAPUser(userId: string): Promise<void> {
-  if (!isIOSApp() || !configured) return;
+  if (!isIOSApp()) return;
+  await ensureConfigured();
   const { Purchases } = await import("@revenuecat/purchases-capacitor");
   await Purchases.logIn({ appUserID: userId });
 }
 
 /** Call on sign-out so the next user on this device doesn't inherit entitlements. */
 export async function logoutIAPUser(): Promise<void> {
-  if (!isIOSApp() || !configured) return;
+  if (!isIOSApp()) return;
+  await ensureConfigured();
   const { Purchases } = await import("@revenuecat/purchases-capacitor");
+  const { isAnonymous } = await Purchases.isAnonymous();
+  if (isAnonymous) return; // logOut() throws for an anonymous customer
   await Purchases.logOut();
 }
 
@@ -85,32 +152,67 @@ export type IAPPackage = {
   raw: unknown; // the original RevenueCat PurchasesPackage, passed back into purchasePackage()
 };
 
+export type IAPPackagesResult = {
+  packages: IAPPackage[];
+  // null on success. A short technical description otherwise (for logs and
+  // support), never shown to users verbatim.
+  error: string | null;
+};
+
 /**
- * Fetch the current default offering's packages (i.e. the priced options to
- * show on the paywall). Returns [] on the web/Android or on any SDK error --
- * callers should treat an empty list as "nothing to sell right now" rather
- * than throwing, since a misconfigured offering shouldn't crash the page.
+ * Fetch the current default offering's packages (the priced options to show
+ * on the paywall), retrying with backoff. Never throws. On web/Android it
+ * returns an empty list with no error. On iOS an empty list always comes
+ * with an error explaining why, so the UI can show a retry instead of a
+ * paywall with nothing on it.
+ */
+export async function loadIAPPackages(): Promise<IAPPackagesResult> {
+  if (!isIOSApp()) return { packages: [], error: null };
+
+  let lastError = "unknown error";
+  for (const delay of OFFERINGS_RETRY_DELAYS_MS) {
+    if (delay > 0) await sleep(delay);
+    try {
+      await ensureConfigured();
+      const { Purchases } = await import("@revenuecat/purchases-capacitor");
+      const offerings = await Purchases.getOfferings();
+      const current = offerings.current;
+      if (!current) {
+        lastError = "no current offering returned";
+        continue;
+      }
+      const packages: IAPPackage[] = current.availablePackages.map(
+        (pkg: any) => ({
+          identifier: pkg.identifier,
+          product: {
+            identifier: pkg.product.identifier,
+            priceString: pkg.product.priceString,
+            title: pkg.product.title,
+          },
+          raw: pkg,
+        })
+      );
+      if (packages.length === 0) {
+        lastError = "current offering has no packages";
+        continue;
+      }
+      return { packages, error: null };
+    } catch (err) {
+      lastError = errorMessage(err);
+      console.error("loadIAPPackages attempt failed:", lastError);
+    }
+  }
+  console.error("loadIAPPackages gave up:", lastError);
+  return { packages: [], error: lastError };
+}
+
+/**
+ * Backwards-compatible form of loadIAPPackages(): just the packages, [] on
+ * failure. Prefer loadIAPPackages() in UI code so a failure can be shown.
  */
 export async function getIAPPackages(): Promise<IAPPackage[]> {
-  if (!isIOSApp()) return [];
-  try {
-    const { Purchases } = await import("@revenuecat/purchases-capacitor");
-    const offerings = await Purchases.getOfferings();
-    const current = offerings.current;
-    if (!current) return [];
-    return current.availablePackages.map((pkg: any) => ({
-      identifier: pkg.identifier,
-      product: {
-        identifier: pkg.product.identifier,
-        priceString: pkg.product.priceString,
-        title: pkg.product.title,
-      },
-      raw: pkg,
-    }));
-  } catch (err) {
-    console.error("getIAPPackages failed:", err);
-    return [];
-  }
+  const { packages } = await loadIAPPackages();
+  return packages;
 }
 
 export type PurchaseResult =
@@ -128,6 +230,7 @@ export async function purchaseIAPPackage(
 ): Promise<PurchaseResult> {
   if (!isIOSApp()) return { ok: false, cancelled: false, error: "not-ios" };
   try {
+    await ensureConfigured();
     const { Purchases } = await import("@revenuecat/purchases-capacitor");
     const { customerInfo } = await Purchases.purchasePackage({
       aPackage: pkg.raw as any,
@@ -140,8 +243,9 @@ export async function purchaseIAPPackage(
     if (err?.userCancelled) {
       return { ok: false, cancelled: true };
     }
-    console.error("purchaseIAPPackage failed:", err);
-    return { ok: false, cancelled: false, error: err?.message ?? "unknown" };
+    const message = errorMessage(err);
+    console.error("purchaseIAPPackage failed:", message);
+    return { ok: false, cancelled: false, error: message };
   }
 }
 
@@ -149,13 +253,15 @@ export async function purchaseIAPPackage(
 export async function restoreIAPPurchases(): Promise<PurchaseResult> {
   if (!isIOSApp()) return { ok: false, cancelled: false, error: "not-ios" };
   try {
+    await ensureConfigured();
     const { Purchases } = await import("@revenuecat/purchases-capacitor");
     const customerInfo = await Purchases.restorePurchases();
     const tier = tierFromEntitlements(customerInfo.customerInfo.entitlements.active);
     return { ok: true, tier };
   } catch (err: any) {
-    console.error("restoreIAPPurchases failed:", err);
-    return { ok: false, cancelled: false, error: err?.message ?? "unknown" };
+    const message = errorMessage(err);
+    console.error("restoreIAPPurchases failed:", message);
+    return { ok: false, cancelled: false, error: message };
   }
 }
 
@@ -170,6 +276,7 @@ export async function restoreIAPPurchases(): Promise<PurchaseResult> {
  */
 export async function showManageSubscriptions(): Promise<void> {
   if (!isIOSApp()) return;
+  await ensureConfigured();
   const { Purchases } = await import("@revenuecat/purchases-capacitor");
   const { customerInfo } = await Purchases.getCustomerInfo();
   if (!customerInfo.managementURL) {
