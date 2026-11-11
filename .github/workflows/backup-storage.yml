@@ -42,7 +42,7 @@ jobs:
       - name: Download bucket objects
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.ACTIONS_STORAGE_BACKUP }}
           BUCKET: documents
           OUT_DIR: backup-out
         run: node scripts/backup-storage.mjs
