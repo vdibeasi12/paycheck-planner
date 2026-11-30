@@ -740,6 +740,17 @@ function TierCard({
       >
         {loading ? "Redirecting…" : tier.cta}
       </button>
+
+      {tier.highlights && tier.highlights.length > 0 && (
+        <ul className="mt-5 space-y-2 text-sm text-slate-300">
+          {tier.highlights.map((h) => (
+            <li key={h} className="flex items-start gap-2">
+              <Check size={16} className="mt-0.5 shrink-0 text-emerald-400" aria-hidden="true" />
+              <span>{h}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

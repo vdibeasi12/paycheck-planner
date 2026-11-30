@@ -3,13 +3,18 @@
 import Link from 'next/link'
 import { Activity, Receipt, TrendingDown, PiggyBank, Wallet, CheckCircle2 } from 'lucide-react'
 import { trackCta } from '@/lib/trackClient'
+import type { HomeSample } from '@/lib/homeSample'
 
-const TILES = [
-  { key: 'cashflow', label: 'Cash Flow Health', value: 90, display: '90', suffix: '/100', icon: Activity, color: '#22c55e' },
-  { key: 'bills', label: 'Bills Covered', value: 100, display: '100', suffix: '%', icon: Receipt, color: '#3b82f6' },
-  { key: 'debt', label: 'Debt Progress', value: 68, display: '68', suffix: '%', icon: TrendingDown, color: '#a78bfa' },
-  { key: 'savings', label: 'Savings Progress', value: 60, display: '60', suffix: '%', icon: PiggyBank, color: '#34d399' },
-]
+// Nov 30 2026: Debt Progress comes from lib/homeSample.ts, the same figure
+// the hero's debt tile shows (it used to be a separate hard-coded 68%).
+function tiles(sample: HomeSample) {
+  return [
+    { key: 'cashflow', label: 'Cash Flow Health', value: 90, display: '90', suffix: '/100', icon: Activity, color: '#22c55e' },
+    { key: 'bills', label: 'Bills Covered', value: 100, display: '100', suffix: '%', icon: Receipt, color: '#3b82f6' },
+    { key: 'debt', label: 'Debt Progress', value: sample.debtPaidPct, display: String(sample.debtPaidPct), suffix: '%', icon: TrendingDown, color: '#a78bfa' },
+    { key: 'savings', label: 'Savings Progress', value: 60, display: '60', suffix: '%', icon: PiggyBank, color: '#34d399' },
+  ]
+}
 
 const MILESTONES = [
   { label: 'Emergency Fund Started', done: true },
@@ -30,12 +35,15 @@ export default function MoneyHealthDashboard({
   heading,
   desc,
   ctaLabel,
+  sample,
 }: {
   eyebrow: string
   heading: string
   desc: string
   ctaLabel: string
+  sample: HomeSample
 }) {
+  const TILES = tiles(sample)
   return (
     <section className="relative z-10 max-w-6xl mx-auto px-6 py-24 md:py-32">
       <div className="text-center max-w-2xl mx-auto mb-14 md:mb-16">

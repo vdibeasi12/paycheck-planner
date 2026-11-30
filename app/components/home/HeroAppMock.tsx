@@ -1,6 +1,7 @@
 'use client'
 
 import { Receipt, TrendingDown, PiggyBank, Wallet, Bell, ChevronRight, Sparkles } from 'lucide-react'
+import { formatUsd, type HomeSample } from '@/lib/homeSample'
 
 // A quiet 8-point cash-flow trend line behind the paycheck figure -- purely
 // visual (no new copy), added Aug 23 2026 so the window reads as a real
@@ -15,8 +16,14 @@ const SPARK_POINTS = '0,34 20,30 40,32 60,22 80,25 100,14 120,18 140,4'
  * than a single stat card. The goal (Aug 2026 composition rebuild) is that
  * this reads as a real product screen a visitor could actually be looking
  * at, not a marketing card that happens to contain numbers.
+ *
+ * Nov 30 2026: every figure and date now comes from lib/homeSample.ts (one
+ * sample household for the whole homepage). The upcoming bills used to be
+ * frozen at "Aug 29" / "Sep 2" beside a live December paycheck date, and the
+ * debt tile said "$6,120 left" while the payoff section said $18,400. The
+ * "Available" tile is now named what the app calls it: Safe to Spend.
  */
-export default function HeroAppMock({ nextPaycheckLabel }: { nextPaycheckLabel: string }) {
+export default function HeroAppMock({ sample }: { sample: HomeSample }) {
   return (
     <div className="relative w-full">
       {/* Depth layers behind the window so it feels lifted off the page,
@@ -79,9 +86,9 @@ export default function HeroAppMock({ nextPaycheckLabel }: { nextPaycheckLabel: 
               <polyline points={SPARK_POINTS} fill="none" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <div className="relative">
-              <div className="text-[52px] sm:text-[60px] leading-none font-extrabold tabular-nums">$2,450</div>
+              <div className="text-[52px] sm:text-[60px] leading-none font-extrabold tabular-nums">{formatUsd(sample.paycheck)}</div>
               <div className="text-[13px] font-bold uppercase tracking-wider text-gray-500 mt-2.5">Next Paycheck</div>
-              <div className="text-xs text-gray-500 mt-1">{nextPaycheckLabel}</div>
+              <div className="text-xs text-gray-500 mt-1">{sample.nextPaydayLabel}</div>
             </div>
             <div className="relative inline-flex items-center gap-1.5 rounded-full bg-green-500/10 border border-green-500/30 px-3 py-1.5 text-xs font-semibold text-green-400 shrink-0 mt-2">
               <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
@@ -93,10 +100,10 @@ export default function HeroAppMock({ nextPaycheckLabel }: { nextPaycheckLabel: 
               Value leads (big), label trails (small) in every tile. */}
           <div className="grid grid-cols-2 gap-3 mb-5">
             {[
-              { label: 'Bills', value: '$1,180', icon: Receipt, color: 'text-blue-400' },
-              { label: 'Debt Payment', value: '$450', icon: TrendingDown, color: 'text-green-400' },
-              { label: 'Savings', value: '$250', icon: PiggyBank, color: 'text-emerald-400' },
-              { label: 'Available', value: '$570', icon: Wallet, color: 'text-white', highlight: true },
+              { label: 'Bills', value: formatUsd(sample.bills), icon: Receipt, color: 'text-blue-400' },
+              { label: 'Debt Payment', value: formatUsd(sample.debtPayment), icon: TrendingDown, color: 'text-green-400' },
+              { label: 'Savings', value: formatUsd(sample.savings), icon: PiggyBank, color: 'text-emerald-400' },
+              { label: 'Safe to Spend', value: formatUsd(sample.safeToSpend), icon: Wallet, color: 'text-green-400', highlight: true },
             ].map((s) => (
               <div
                 key={s.label}
@@ -130,11 +137,11 @@ export default function HeroAppMock({ nextPaycheckLabel }: { nextPaycheckLabel: 
             </div>
             <div className="rounded-xl px-4 py-3.5 border border-white/10 bg-white/[0.03]">
               <div className="flex items-baseline justify-between mb-1.5">
-                <span className="text-2xl font-extrabold tabular-nums text-white">68%</span>
-                <span className="text-[10px] text-gray-500">$6,120 left</span>
+                <span className="text-2xl font-extrabold tabular-nums text-white">{sample.debtPaidPct}%</span>
+                <span className="text-[10px] text-gray-500">{formatUsd(sample.debtLeft)} left</span>
               </div>
               <div className="bg-white/10 rounded-full h-1.5 overflow-hidden mb-1.5">
-                <div className="bg-gradient-to-r from-green-500 to-green-400 h-full rounded-full" style={{ width: '68%' }} />
+                <div className="bg-gradient-to-r from-green-500 to-green-400 h-full rounded-full" style={{ width: `${sample.debtPaidPct}%` }} />
               </div>
               <div className="text-[11px] font-bold uppercase tracking-wide text-gray-500">Debt Progress</div>
             </div>
@@ -147,13 +154,13 @@ export default function HeroAppMock({ nextPaycheckLabel }: { nextPaycheckLabel: 
               <ChevronRight size={12} className="text-gray-600" />
             </div>
             <div className="flex flex-col gap-2">
-              {[
-                { label: 'Rent', date: 'Aug 29' },
-                { label: 'Car payment', date: 'Sep 2' },
-              ].map((o) => (
-                <div key={o.label} className="flex items-center justify-between text-sm">
-                  <span className="text-gray-300">{o.label}</span>
-                  <span className="text-gray-500 tabular-nums">{o.date}</span>
+              {sample.upcoming.slice(0, 2).map((o) => (
+                <div key={o.name} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-gray-300">{o.name}</span>
+                  <span className="flex items-center gap-3 tabular-nums">
+                    <span className="text-gray-300">{formatUsd(o.amount)}</span>
+                    <span className="w-14 text-right text-gray-500">{o.dateLabel}</span>
+                  </span>
                 </div>
               ))}
             </div>
@@ -162,8 +169,10 @@ export default function HeroAppMock({ nextPaycheckLabel }: { nextPaycheckLabel: 
       </div>
 
       {/* Floating callout -- small, secondary, reinforces "planned" without
-          competing with the main window for attention. */}
-      <div className="hidden lg:flex absolute -left-8 bottom-10 items-center gap-2 bg-[#0b1220] border border-white/10 rounded-2xl px-4 py-3 shadow-[0_16px_40px_rgba(0,0,0,0.4)]">
+          competing with the main window for attention. Nov 30 2026: moved
+          from bottom-10 (where it sat on top of the Upcoming list and hid
+          the bill names) to straddle the window's bottom edge, clear of it. */}
+      <div className="hidden lg:flex absolute -left-8 -bottom-6 items-center gap-2 bg-[#0b1220] border border-white/10 rounded-2xl px-4 py-3 shadow-[0_16px_40px_rgba(0,0,0,0.4)]">
         <Sparkles size={14} className="text-green-400" />
         <span className="text-xs font-semibold text-gray-200">Every dollar has a job</span>
       </div>

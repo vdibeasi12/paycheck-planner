@@ -28,6 +28,12 @@ export type Tier = {
   // Store Connect subscription product that grants this tier's entitlement
   // (see TIER_ENTITLEMENTS below).
   iap?: { monthly?: string; annual?: string };
+  // Nov 30 2026: the three or four things that plan adds, shown on its
+  // pricing card. Before this the cards showed only a tagline and a price,
+  // so what Accelerate and Autopilot actually add was only visible in the
+  // comparison table further down the page. Keep these in step with
+  // FEATURE_GROUPS below and with lib/permissions.ts.
+  highlights?: string[];
 };
 
 // Flip to true to launch the Autopilot (Plaid bank-sync) tier publicly.
@@ -45,6 +51,7 @@ export const TIERS: Tier[] = [
     priceAnnual: 0,
     cta: "Start free",
     stripe: {},
+    highlights: ["Safe to Spend & Paycheck Shield", "Bills, paychecks & payday calendar", "Up to 3 debts"],
   },
   {
     id: "starter",
@@ -53,6 +60,7 @@ export const TIERS: Tier[] = [
     priceMonthly: 3.99,
     priceAnnual: 39.99, // ~10 months -- two months free
     cta: "Build Momentum",
+    highlights: ["Everything in Free", "Charts of your debt shrinking", "Up to 10 debts"],
     stripe: {
       monthly: process.env.NEXT_PUBLIC_STRIPE_STARTER_MONTHLY,
       annual: process.env.NEXT_PUBLIC_STRIPE_STARTER_YEARLY,
@@ -67,6 +75,12 @@ export const TIERS: Tier[] = [
     priceAnnual: 69.99, // ~10 months -- two months free
     highlight: true,
     cta: "Hit Accelerate",
+    highlights: [
+      "Everything in Momentum",
+      "AI Money Assistant that answers from your numbers",
+      "Snowball & Avalanche payoff plans",
+      "Unlimited debts & statement import",
+    ],
     stripe: {
       monthly: process.env.NEXT_PUBLIC_STRIPE_PREMIUM_MONTHLY,
       annual: process.env.NEXT_PUBLIC_STRIPE_PREMIUM_YEARLY,
@@ -80,6 +94,11 @@ export const TIERS: Tier[] = [
     priceMonthly: 12.99,
     priceAnnual: 129.99, // ~2 months free vs paying monthly (10 x 12.99 = 129.90)
     cta: "Get Autopilot",
+    highlights: [
+      "Everything in Accelerate",
+      "Bank sync fills in balances, debts & APRs",
+      "Plan Autopilot drafts each paycheck's plan before payday",
+    ],
     stripe: {
       monthly: process.env.NEXT_PUBLIC_STRIPE_CONNECTED_MONTHLY,
       annual: process.env.NEXT_PUBLIC_STRIPE_CONNECTED_YEARLY,
@@ -110,6 +129,19 @@ export type FeatureRow = {
 export type FeatureGroup = { group: string; rows: FeatureRow[] };
 
 export const FEATURE_GROUPS: FeatureGroup[] = [
+  // Nov 30 2026: the core paycheck tools are free on every plan (none of
+  // these pages is plan-gated), but the table never listed them -- the only
+  // Safe to Spend row sat under Autopilot, which read as if Safe to Spend
+  // itself were an Autopilot feature.
+  {
+    group: "Paycheck planning",
+    rows: [
+      { label: "Safe to Spend", free: true, starter: true, premium: true, connected: true },
+      { label: "Paycheck Shield (which paycheck could come up short)", free: true, starter: true, premium: true, connected: true },
+      { label: "Survival Mode & Plan Drift", free: true, starter: true, premium: true, connected: true },
+      { label: "Savings goals & Money Score", free: true, starter: true, premium: true, connected: true },
+    ],
+  },
   {
     group: "Tracking",
     rows: [
@@ -155,7 +187,8 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
       // sync" row was removed the same day since the app can't do that.
       { label: "Automatic credit card sync", free: false, starter: false, premium: false, connected: true },
       { label: "Auto-import debts, balances & APRs", free: false, starter: false, premium: false, connected: true },
-      { label: "Auto income, bills & safe-to-spend", free: false, starter: false, premium: false, connected: true },
+      { label: "Income, bills & balances filled in from your bank", free: false, starter: false, premium: false, connected: true },
+      { label: "Plan Autopilot: each paycheck's plan drafted 3 days before payday", free: false, starter: false, premium: false, connected: true },
       { label: "Recurring-charge detector", free: false, starter: false, premium: false, connected: true },
       // Bank statement import (Phase 1 CSV, Aug 15; PDF added same day):
       // works today with zero Plaid dependency, so it's available a tier

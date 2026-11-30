@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { CheckCircle2, Smartphone, Receipt, TrendingDown, PiggyBank, Home, Calendar, User, Wallet, Activity } from 'lucide-react'
+import { CheckCircle2, Smartphone, Receipt, TrendingDown, PiggyBank, Home, Calendar, User, Wallet, ShieldCheck } from 'lucide-react'
 import MemberMilestone from './components/MemberMilestone'
 import AppQrCode from './components/AppQrCode'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
@@ -16,6 +16,7 @@ import PaycheckAllocation from './components/home/PaycheckAllocation'
 import MoneyHealthDashboard from './components/home/MoneyHealthDashboard'
 import DebtPayoffMoment from './components/home/DebtPayoffMoment'
 import Differentiation from './components/home/Differentiation'
+import { buildHomeSample, formatUsd, HOME_SAMPLE_SERVER_DATE } from '@/lib/homeSample'
 
 // SSR can't tell native from web, so it always renders this page's real
 // return value below -- fine, since useLayoutEffect (guarded here so it
@@ -111,32 +112,23 @@ export default function HomePage() {
   // stand-ins showing what the real dashboard looks like, not aggregate
   // claims about actual users (see Aug 23 2026 homepage redesign notes: the
   // old "users see results in 24-36 months" stat was dropped for exactly
-  // this reason). The one piece that's real is the paycheck date, computed
-  // client-side so the hero never shows a stale day of the week.
+  // this reason).
   //
-  // Moved above the `if (!ready)` return below (Aug 29 2026 fix): this hook
-  // used to sit after that early return, which is a Rules-of-Hooks
-  // violation -- the very first render (ready=true) called this useMemo,
-  // but the very next render, triggered by setReady(false) inside the
-  // useIsoLayoutEffect above, hit `if (!ready) return` and skipped it,
-  // shrinking the hook count from one render to the next. React only
-  // detects that on the branch where it actually happens, and `ready`
-  // only ever flips to false on native (isNativeApp() true) -- see the
-  // comment on the effect above -- so this only ever broke inside the
-  // Android/iOS app, never on web, and crashed straight to Next.js's
-  // error boundary (minified React error #300, "Rendered fewer hooks
-  // than expected") with no network/WebView error involved at all.
-  // Hooks must never sit after a conditional return; this one now runs
-  // unconditionally on every render, used or not.
-  const nextPaycheckLabel = useMemo(() => {
-    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-    const now = new Date()
-    const daysUntilFriday = (5 - now.getDay() + 7) % 7 || 7
-    const next = new Date(now)
-    next.setDate(now.getDate() + daysUntilFriday)
-    return `${days[next.getDay()]}, ${months[next.getMonth()]} ${next.getDate()}`
+  // Nov 30 2026: one sample household for every section (lib/homeSample.ts),
+  // so the figures agree with each other and every date is relative to
+  // today. The server renders a fixed day (it can't know the visitor's), and
+  // this layout effect swaps in the real date before the browser paints, so
+  // there's no hydration mismatch and no stale date on screen. (The old
+  // next-paycheck label was computed during render, which is what made the
+  // server's build-day date and the browser's date disagree.)
+  //
+  // Hooks stay above the `if (!ready)` return below (Aug 29 2026 fix: a hook
+  // after a conditional return crashed the native app with React error #300).
+  const [sampleToday, setSampleToday] = useState<Date>(HOME_SAMPLE_SERVER_DATE)
+  useIsoLayoutEffect(() => {
+    setSampleToday(new Date())
   }, [])
+  const sample = useMemo(() => buildHomeSample(sampleToday), [sampleToday])
 
   if (!ready) {
     return (
@@ -195,7 +187,11 @@ export default function HomePage() {
             product mock reads as substantially larger and more dominant. */}
         <div className="grid md:grid-cols-[1fr_1.4fr] lg:grid-cols-[0.85fr_1.4fr] gap-10 lg:gap-16 items-center">
           <div>
-            <h1 className="text-[44px] md:text-[72px] font-extrabold mb-7 leading-[0.98] tracking-tight max-w-[720px]">
+            {/* Nov 30 2026: positioning headline ("Know exactly where every
+                paycheck goes, before it arrives") is longer than the old
+                "Plan Every Paycheck. Eliminate Debt Faster.", so the desktop
+                size steps down from 72px to keep it to four lines. */}
+            <h1 className="text-[40px] md:text-[56px] lg:text-[62px] font-extrabold mb-7 leading-[1.02] tracking-tight max-w-[720px]">
               {t('home.heroPrefix')}<br />
               <span className="text-green-500">{t('home.heroHighlight')}</span>{t('home.heroSuffix')}
             </h1>
@@ -224,7 +220,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <HeroAppMock nextPaycheckLabel={nextPaycheckLabel} />
+          <HeroAppMock sample={sample} />
         </div>
       </section>
 
@@ -237,6 +233,7 @@ export default function HomePage() {
         eyebrow={t('home.allocationEyebrow')}
         heading={t('home.allocationHeading')}
         desc={t('home.allocationDesc')}
+        sample={sample}
       />
 
       {/* CONTROL -- financial health as an actual dashboard, not four text
@@ -247,6 +244,7 @@ export default function HomePage() {
         heading={t('home.moneyHealthHeading')}
         desc={t('home.moneyHealthDesc')}
         ctaLabel={t('home.moneyScoreCta')}
+        sample={sample}
       />
 
       {/* How It Works -- new section; the product's whole value prop in three steps */}
@@ -278,7 +276,7 @@ export default function HomePage() {
           headline now sits above two literal timeline tracks (current path
           vs optimized plan) instead of a strategy-vs-strategy date pair, so
           the acceleration is something you see, not something you read. */}
-      <DebtPayoffMoment eyebrow={t('home.debtEyebrow')} heading={t('home.debtHeading')} desc={t('home.debtDesc')} />
+      <DebtPayoffMoment eyebrow={t('home.debtEyebrow')} heading={t('home.debtHeading')} desc={t('home.debtDesc')} sample={sample} />
 
       {/* WHY -- Paycheck Planner vs. a traditional budgeting app, as two
           literal flows rather than marketing cards. */}
@@ -307,8 +305,8 @@ export default function HomePage() {
         <div className="grid sm:grid-cols-3 gap-10 sm:gap-8">
           {[
             { title: t('home.outcome1Title'), desc: t('home.outcome1Desc'), icon: Wallet },
-            { title: t('home.outcome2Title'), desc: t('home.outcome2Desc'), icon: TrendingDown },
-            { title: t('home.outcome3Title'), desc: t('home.outcome3Desc'), icon: Activity },
+            { title: t('home.outcome2Title'), desc: t('home.outcome2Desc'), icon: ShieldCheck },
+            { title: t('home.outcome3Title'), desc: t('home.outcome3Desc'), icon: TrendingDown },
           ].map((o, i) => (
             <div key={i} className="text-center sm:text-left">
               <div className="w-11 h-11 rounded-xl bg-green-500/10 border border-green-500/20 flex items-center justify-center mb-4 mx-auto sm:mx-0">
@@ -396,24 +394,24 @@ export default function HomePage() {
             </div>
             <div className="flex-1 px-4 pb-3 flex flex-col justify-center gap-3.5 overflow-hidden">
               <div className="bg-white/5 rounded-lg px-3 py-2.5 text-[11px] text-gray-400">
-                {t('home.dashLabel')}<b className="block text-white text-base mt-0.5">$2,450.00</b>
+                {t('home.dashLabel')}<b className="block text-white text-base mt-0.5">{formatUsd(sample.paycheck)}</b>
               </div>
               <div className="flex justify-between items-center text-[11px] text-gray-400 px-1">
-                <span className="flex items-center gap-1.5"><Receipt size={12} className="text-gray-500" />{t('home.dashBills')}</span><span className="text-gray-200">$1,180</span>
+                <span className="flex items-center gap-1.5"><Receipt size={12} className="text-gray-500" />{t('home.dashBills')}</span><span className="text-gray-200">{formatUsd(sample.bills)}</span>
               </div>
               <div className="flex justify-between items-center text-[11px] text-gray-400 px-1">
-                <span className="flex items-center gap-1.5"><TrendingDown size={12} className="text-gray-500" />{t('home.dashDebtPayment')}</span><span className="text-gray-200">$450</span>
+                <span className="flex items-center gap-1.5"><TrendingDown size={12} className="text-gray-500" />{t('home.dashDebtPayment')}</span><span className="text-gray-200">{formatUsd(sample.debtPayment)}</span>
               </div>
               <div className="flex justify-between items-center text-[11px] text-gray-400 px-1">
-                <span className="flex items-center gap-1.5"><PiggyBank size={12} className="text-gray-500" />{t('home.dashSavings')}</span><span className="text-gray-200">$250</span>
+                <span className="flex items-center gap-1.5"><PiggyBank size={12} className="text-gray-500" />{t('home.dashSavings')}</span><span className="text-gray-200">{formatUsd(sample.savings)}</span>
               </div>
               <div className="bg-white/5 rounded-lg px-3 py-2.5 text-[11px] text-gray-400">
-                {t('home.dashAvailable')}<b className="block text-green-400 text-base mt-0.5">$570.00</b>
+                {t('home.dashAvailable')}<b className="block text-green-400 text-base mt-0.5">{formatUsd(sample.safeToSpend)}</b>
               </div>
               <div className="bg-white/5 rounded-lg px-3 py-2.5 text-[11px] text-gray-400">
-                {t('home.dashProgressLabel')}<b className="block text-white text-base mt-0.5">68%</b>
+                {t('home.dashProgressLabel')}<b className="block text-white text-base mt-0.5">{sample.debtPaidPct}%</b>
                 <div className="bg-white/10 rounded-full h-1.5 overflow-hidden mt-1.5">
-                  <div className="bg-gradient-to-r from-green-500 to-green-400 h-full rounded-full" style={{ width: '68%' }} />
+                  <div className="bg-gradient-to-r from-green-500 to-green-400 h-full rounded-full" style={{ width: `${sample.debtPaidPct}%` }} />
                 </div>
               </div>
             </div>
