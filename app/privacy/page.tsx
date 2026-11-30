@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <div className="min-h-screen bg-[#020617] text-white py-12">
       <div className="max-w-4xl mx-auto px-6">
         <h1 className="text-4xl font-bold mb-2">Privacy Policy</h1>
-        <p className="text-gray-500 text-sm mb-8">Last updated: June 20, 2026</p>
+        <p className="text-gray-500 text-sm mb-8">Last updated: November 30, 2026</p>
 
         <div className="space-y-6 text-gray-300 text-sm leading-relaxed">
           <section>
@@ -64,6 +64,14 @@ export default function PrivacyPage() {
               <li><strong>Vercel</strong> - application hosting and basic analytics.</li>
               <li><strong>Google</strong> - optional single sign-on.</li>
               <li><strong>Plaid</strong> (Autopilot, when available) - secure read-only access to connected financial accounts.</li>
+              <li>
+                <strong>Anthropic</strong> - powers our AI features: the AI chat assistant, AI debt insights, photo capture of
+                bills, statements and paystubs, and PDF statement import. Nothing is sent to Anthropic until you choose
+                Allow in the app. After that, the question you ask or the document you upload is sent, and for the AI chat a
+                summary of the balances, income, bills, debts and goals you have entered is included so the answer can use
+                your own numbers. Under Anthropic&apos;s commercial terms this data is not used to train its models. You can
+                stop sharing at any time from the AI Chat page.
+              </li>
             </ul>
             <p className="mt-2">
               We may also disclose information if required by law, to enforce our Terms, or to protect

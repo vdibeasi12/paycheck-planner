@@ -8,6 +8,8 @@ import { isPremium } from '@/lib/permissions'
 import { analyzeCsv, analyzeTransactions, type ImportAnalysis, type RecurringGroup } from '@/lib/csvImport'
 import { pdfAllPagesToJpegs, MAX_STATEMENT_PAGES } from '@/lib/pdfToImages'
 import { useFormatCurrency } from '@/lib/i18n/formatCurrency'
+import { aiJsonHeaders } from '@/lib/aiConsent'
+import { useAiConsentPrompt } from '@/app/components/AiConsentPrompt'
 
 type Step = 'upload' | 'review' | 'done'
 type Source = 'csv' | 'pdf'
@@ -32,6 +34,9 @@ export default function ImportPage() {
   const [step, setStep] = useState<Step>('upload')
   const [busy, setBusy] = useState(false)
   const [busyLabel, setBusyLabel] = useState('Reading file...')
+  const { ensureConsent: ensurePdfConsent, prompt: pdfConsentPrompt } = useAiConsentPrompt(
+    'the pages of the statement you upload (which show your transactions, account details and balances)'
+  )
   const [error, setError] = useState<string | null>(null)
   const [analysis, setAnalysis] = useState<ImportAnalysis | null>(null)
   const [source, setSource] = useState<Source>('csv')
@@ -121,6 +126,15 @@ export default function ImportPage() {
   // paycheck is identified identically either way.
   async function handlePdfFile(file: File) {
     setPageWarning(null)
+    // Nov 30 2026: PDF pages are read by our AI provider, so ask first
+    // (Apple App Review 5.1.2(i); see lib/aiConsent.ts). CSV never uses AI.
+    setBusyLabel('Waiting for your permission...')
+    if (!(await ensurePdfConsent())) {
+      setError(
+        "Reading a PDF statement uses our AI provider, so it needs your permission. A CSV export from your bank works without it."
+      )
+      return
+    }
     try {
       setBusyLabel('Reading statement pages...')
       const { pages, totalPages, truncated } = await pdfAllPagesToJpegs(file)
@@ -137,7 +151,7 @@ export default function ImportPage() {
       setBusyLabel(pages.length > 1 ? `Extracting transactions from ${pages.length} pages...` : 'Extracting transactions...')
       const res = await fetch('/api/extract-statement', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: aiJsonHeaders(),
         body: JSON.stringify({ pages }),
       })
       const json = await res.json().catch(() => null)
@@ -320,6 +334,7 @@ export default function ImportPage() {
               {busy ? <Loader2 size={18} className="animate-spin" /> : <FileText size={18} />}
               {busy ? busyLabel : 'Choose statement PDF or CSV'}
             </button>
+            {pdfConsentPrompt && <div className="mt-4 text-left">{pdfConsentPrompt}</div>}
             <p className="mt-4 text-sm text-gray-500">
               PDF pages are read in your browser and sent for extraction only when you upload; a CSV never leaves
               your browser at all until you review and confirm the import below.

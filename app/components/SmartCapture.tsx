@@ -4,6 +4,8 @@ import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Camera, Upload, Loader2, AlertCircle, ArrowRight } from "lucide-react"
 import { pdfFirstPageToJpeg } from "@/lib/pdfToImages"
+import { aiJsonHeaders } from "@/lib/aiConsent"
+import { useAiConsentPrompt } from "@/app/components/AiConsentPrompt"
 import {
   setCapturePrefill,
   pathForCapturedType,
@@ -55,6 +57,15 @@ export default function SmartCapture<T extends DocType>({
 }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
+  // Nov 30 2026: the photo/PDF is read by our AI provider, so ask first
+  // (Apple App Review 5.1.2(i); see lib/aiConsent.ts). Asked when a button
+  // is tapped, before the file picker opens.
+  const { ensureConsent, prompt: consentPrompt } = useAiConsentPrompt(
+    "the photo or PDF you choose (which may show your name, account details and amounts)"
+  )
+  async function openPicker(ref: React.RefObject<HTMLInputElement | null>) {
+    if (await ensureConsent()) ref.current?.click()
+  }
   const [error, setError] = useState<string | null>(null)
   // QA fix (Aug 15 2026): "make sure the app reads the imported docs and
   // places it in the correct location -- if Netflix is uploaded into Debt
@@ -105,7 +116,7 @@ export default function SmartCapture<T extends DocType>({
 
       const res = await fetch("/api/extract-document", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: aiJsonHeaders(),
         body: JSON.stringify({ image: data, mediaType, docType }),
       })
 
@@ -152,7 +163,7 @@ export default function SmartCapture<T extends DocType>({
       <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
-          onClick={() => cameraRef.current?.click()}
+          onClick={() => void openPicker(cameraRef)}
           disabled={busy}
           className="flex items-center justify-center gap-2 rounded-xl bg-green-500 px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-green-600 disabled:opacity-60"
         >
@@ -161,7 +172,7 @@ export default function SmartCapture<T extends DocType>({
         </button>
         <button
           type="button"
-          onClick={() => uploadRef.current?.click()}
+          onClick={() => void openPicker(uploadRef)}
           disabled={busy}
           className="flex items-center justify-center gap-2 rounded-xl border border-gray-700 px-4 py-2.5 text-sm font-semibold text-gray-200 transition hover:bg-[#1a233a] disabled:opacity-60"
         >
@@ -185,6 +196,8 @@ export default function SmartCapture<T extends DocType>({
           className="hidden"
         />
       </div>
+
+      {consentPrompt && <div className="mt-3">{consentPrompt}</div>}
 
       <p className="mt-2 text-xs text-gray-500">
         {docType === "bill"

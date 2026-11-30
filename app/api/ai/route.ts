@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { canUseAI } from "@/lib/permissions"
+import { requestHasAiConsent, AI_CONSENT_REQUIRED_MESSAGE } from "@/lib/aiConsent"
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6"
@@ -13,6 +14,12 @@ const MAX_NAME_LENGTH = 200
 
 export async function POST(req: Request) {
   try {
+    // Nov 30 2026: nothing is sent to the AI provider unless the user has
+    // said yes on the permission screen (Apple App Review 5.1.2(i)) -- see
+    // lib/aiConsent.ts. Checked before the body is even read.
+    if (!requestHasAiConsent(req)) {
+      return NextResponse.json({ advice: AI_CONSENT_REQUIRED_MESSAGE }, { status: 403 })
+    }
     const body = await req.json()
     const debts = Array.isArray(body?.debts) ? body.debts.slice(0, MAX_DEBTS) : []
 

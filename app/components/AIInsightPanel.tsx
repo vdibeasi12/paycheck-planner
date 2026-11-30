@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import { Sparkles, Loader2 } from "lucide-react"
+import { aiJsonHeaders } from "@/lib/aiConsent"
+import { useAiConsentPrompt } from "@/app/components/AiConsentPrompt"
 
 type Debt = Record<string, any>
 
@@ -11,14 +13,20 @@ export default function AIInsightPanel({ debts }: { debts: Debt[] }) {
   const [err, setErr] = useState<string | null>(null)
 
   const hasDebts = (debts || []).length > 0
+  // Nov 30 2026: the debts are sent to our AI provider, so ask first
+  // (Apple App Review 5.1.2(i); see lib/aiConsent.ts).
+  const { ensureConsent, prompt: consentPrompt } = useAiConsentPrompt(
+    "the names, balances, interest rates and minimum payments of your debts"
+  )
 
   async function generate() {
     setErr(null)
+    if (!(await ensureConsent())) return
     setLoading(true)
     try {
       const res = await fetch("/api/ai", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: aiJsonHeaders(),
         body: JSON.stringify({ debts }),
       })
       const data = await res.json().catch(() => ({}))
@@ -54,6 +62,7 @@ export default function AIInsightPanel({ debts }: { debts: Debt[] }) {
         </p>
       )}
       {err && <p className="text-sm text-rose-400">{err}</p>}
+      {consentPrompt}
       <button
         onClick={generate}
         disabled={loading}

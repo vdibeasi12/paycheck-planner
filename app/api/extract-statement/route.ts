@@ -10,6 +10,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { canUseCsvImport } from "@/lib/permissions"
+import { requestHasAiConsent, AI_CONSENT_REQUIRED_MESSAGE } from "@/lib/aiConsent"
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6"
@@ -49,6 +50,12 @@ function isValidRawTransaction(t: unknown): t is { date: string; description: st
 
 export async function POST(req: Request) {
   try {
+    // Nov 30 2026: nothing is sent to the AI provider unless the user has
+    // said yes on the permission screen (Apple App Review 5.1.2(i)) -- see
+    // lib/aiConsent.ts. Checked before the body is even read.
+    if (!requestHasAiConsent(req)) {
+      return NextResponse.json({ success: false, error: AI_CONSENT_REQUIRED_MESSAGE }, { status: 403 })
+    }
     const body = await req.json()
     const { pages } = body ?? {}
 

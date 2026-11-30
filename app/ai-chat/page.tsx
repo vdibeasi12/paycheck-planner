@@ -1,210 +1,261 @@
-'use client'
+"use client"
 
-import { useState, useRef, useEffect } from 'react'
-import { Send } from 'lucide-react'
+// app/ai-chat/page.tsx
+//
+// Nov 30 2026 rebuild (Vince: "like having an accountant and CFO in your
+// pocket"). The assistant now answers from the user's own numbers -- see
+// app/api/chat/route.ts and lib/financialContext.ts -- so this screen:
+//  - asks permission first, in plain words, before anything is sent to the
+//    AI provider (Apple App Review 5.1.2(i); lib/aiConsent.ts), with a
+//    "Stop sharing" link to take it back;
+//  - offers starter questions a CFO would get asked ("can I afford...",
+//    "what's due before payday");
+//  - renders the assistant's short bullet lists and bold key number instead
+//    of one run-on paragraph;
+//  - fixes the old quick-action buttons, which set the input and submitted
+//    in the same tick, so the submit handler still saw the empty input and
+//    nothing was ever sent;
+//  - uses the theme tokens, so it reads correctly in light and dark mode.
 
-interface Message {
-  id: string
-  type: 'user' | 'ai'
-  content: string
-  timestamp: Date
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { Send, Sparkles } from "lucide-react"
+import { AiConsentCard } from "@/app/components/AiConsentPrompt"
+import { aiJsonHeaders, hasAiConsent, setAiConsent } from "@/lib/aiConsent"
+
+type Message = { id: string; role: "user" | "assistant"; content: string }
+
+const GREETING: Message = {
+  id: "greeting",
+  role: "assistant",
+  content:
+    "Hi! I can see the balances, paychecks, bills, debts and goals you've entered, so ask me about your money the way you'd ask your own CFO. For example: can I afford something, what's due before payday, or how to get out of debt faster.",
+}
+
+const STARTERS = [
+  "Can I afford a $200 purchase this week?",
+  "What's due before my next paycheck?",
+  "How am I doing this month?",
+  "What's my fastest way out of debt?",
+]
+
+const WHAT_IS_SENT =
+  "your questions, plus a summary of the balances, income, bills, debts and goals you've entered in Paycheck Planner"
+
+// **bold** inside one line of text.
+function inline(text: string): ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+      <strong key={i} className="font-semibold text-primary">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      <span key={i}>{part}</span>
+    )
+  )
+}
+
+// Paragraphs and "- " bullet lists. Built as React elements, never as HTML,
+// so nothing the model writes can inject markup.
+function Formatted({ text }: { text: string }) {
+  const blocks: ReactNode[] = []
+  let bullets: string[] = []
+  const flush = () => {
+    if (bullets.length) {
+      blocks.push(
+        <ul key={`ul${blocks.length}`} className="ml-4 list-disc space-y-1">
+          {bullets.map((b, i) => (
+            <li key={i}>{inline(b)}</li>
+          ))}
+        </ul>
+      )
+      bullets = []
+    }
+  }
+  for (const raw of text.split("\n")) {
+    const line = raw.trim()
+    const bullet = line.match(/^(?:[-*]|\d+\.)\s+(.*)$/)
+    if (bullet) {
+      bullets.push(bullet[1])
+      continue
+    }
+    flush()
+    if (line) blocks.push(<p key={`p${blocks.length}`}>{inline(line.replace(/^#+\s*/, ""))}</p>)
+  }
+  flush()
+  return <div className="space-y-2">{blocks}</div>
 }
 
 export default function AIChatPage() {
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: '1',
-      type: 'ai',
-      content: 'Hello! I\'m your AI Financial Advisor. I can help you with debt strategies, budgeting tips, savings goals, and personalized financial advice. What would you like to know?',
-      timestamp: new Date()
-    }
-  ])
-  const [input, setInput] = useState('')
+  // null until read from storage after mount (avoids a server/client mismatch).
+  const [consent, setConsent] = useState<boolean | null>(null)
+  const [messages, setMessages] = useState<Message[]>([GREETING])
+  const [input, setInput] = useState("")
   const [loading, setLoading] = useState(false)
-  const messagesEndRef = useRef<HTMLDivElement>(null)
-  const formRef = useRef<HTMLFormElement>(null)
-  const messagesContainerRef = useRef<HTMLDivElement>(null)
-
-  const scrollToBottom = () => {
-    if (messagesContainerRef.current) {
-      messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight
-    }
-  }
+  const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    scrollToBottom()
-  }, [messages])
+    setConsent(hasAiConsent())
+  }, [])
 
-  const handleSendMessage = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!input.trim() || loading) return
+  useEffect(() => {
+    const el = scrollRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [messages, loading])
 
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      type: 'user',
-      content: input,
-      timestamp: new Date()
-    }
-
-    setMessages(prev => [...prev, userMessage])
-    setInput('')
+  async function send(text: string) {
+    const question = text.trim()
+    if (!question || loading) return
+    const userMessage: Message = { id: `u${Date.now()}`, role: "user", content: question }
+    const history = messages
+      .filter((m) => m.id !== "greeting")
+      .map((m) => ({ role: m.role, content: m.content }))
+    setMessages((prev) => [...prev, userMessage])
+    setInput("")
     setLoading(true)
-
     try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: input,
-          history: messages.map(m => ({
-            role: m.type === 'user' ? 'user' : 'assistant',
-            content: m.content,
-          })),
-        })
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: aiJsonHeaders(),
+        body: JSON.stringify({ message: question, history }),
       })
-
-      const data = await response.json()
-
-      const aiMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        type: 'ai',
-        content: data.response || 'I\'m processing your request. Please try again.',
-        timestamp: new Date()
+      const data = await res.json().catch(() => ({}))
+      if (data?.consentRequired) {
+        setAiConsent(false)
+        setConsent(false)
       }
-
-      setMessages(prev => [...prev, aiMessage])
-    } catch (error) {
-      const errorMessage: Message = {
-        id: (Date.now() + 1).toString(),
-        type: 'ai',
-        content: 'Sorry, I encountered an error. Please try again.',
-        timestamp: new Date()
-      }
-      setMessages(prev => [...prev, errorMessage])
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a${Date.now()}`,
+          role: "assistant",
+          content: typeof data?.response === "string" && data.response ? data.response : "Sorry, please try that again.",
+        },
+      ])
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        { id: `e${Date.now()}`, role: "assistant", content: "Sorry, I couldn't reach the assistant. Please check your connection and try again." },
+      ])
     } finally {
       setLoading(false)
     }
   }
 
+  function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    void send(input)
+  }
+
+  function stopSharing() {
+    setAiConsent(false)
+    setConsent(false)
+    setMessages([GREETING])
+  }
+
   return (
-    <div className="min-h-screen bg-[#020617] text-white flex flex-col">
-      {/* Header */}
-      <div className="px-6 py-6 border-b border-gray-800">
-        <div className="max-w-2xl mx-auto">
-          <h1 className="text-3xl font-bold mb-2">AI Financial Advisor</h1>
-          <p className="text-gray-400">Get personalized financial advice powered by AI</p>
+    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+      <div className="mb-6 flex items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-fuchsia-500/15 text-fuchsia-400">
+          <Sparkles size={20} />
+        </span>
+        <div>
+          <h1 className="text-2xl font-bold text-primary">AI Money Assistant</h1>
+          <p className="text-sm text-secondary">Answers from your own Paycheck Planner numbers.</p>
         </div>
       </div>
 
-      {/* Main Content - Fixed Layout */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <div className="max-w-2xl mx-auto px-6 w-full flex-1 flex flex-col">
-          {/* Messages Container - Fixed height with internal scroll */}
-          <div 
-            ref={messagesContainerRef}
-            className="flex-1 overflow-y-auto my-6 space-y-4 bg-[#0f172a] rounded-lg p-6 border border-gray-700 scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-gray-800"
+      {consent === null ? (
+        <div className="h-40 animate-pulse rounded-2xl border border-slate-500/30 bg-slate-500/20" />
+      ) : consent === false ? (
+        <div className="space-y-4">
+          <AiConsentCard
+            whatIsSent={WHAT_IS_SENT}
+            onAllow={() => {
+              setAiConsent(true)
+              setConsent(true)
+            }}
+          />
+          <p className="text-sm text-muted">
+            The assistant needs this permission to work. Everything else in Paycheck Planner works without it.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div
+            ref={scrollRef}
+            className="h-[55vh] min-h-[320px] space-y-4 overflow-y-auto rounded-2xl border border-default bg-surface p-4 sm:p-5"
+            aria-live="polite"
           >
-            {messages.map(message => (
-              <div key={message.id} className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}>
+            {messages.map((m) => (
+              <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
                 <div
-                  className={`max-w-sm px-4 py-3 rounded-lg ${
-                    message.type === 'user'
-                      ? 'bg-green-500 text-black'
-                      : 'bg-gray-700 text-white'
+                  className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                    m.role === "user"
+                      ? "bg-emerald-500 text-black"
+                      : "border border-default bg-surface-alt text-secondary"
                   }`}
                 >
-                  <p className="text-sm leading-relaxed">{message.content}</p>
-                  <span className={`text-xs mt-1 block ${
-                    message.type === 'user' ? 'text-black/70' : 'text-gray-400'
-                  }`}>
-                    {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </span>
+                  {m.role === "user" ? <p className="whitespace-pre-wrap">{m.content}</p> : <Formatted text={m.content} />}
                 </div>
               </div>
             ))}
-            
             {loading && (
               <div className="flex justify-start">
-                <div className="bg-gray-700 text-white px-4 py-3 rounded-lg">
-                  <div className="flex space-x-2">
-                    <div className="w-2 h-2 bg-white rounded-full animate-bounce"></div>
-                    <div className="w-2 h-2 bg-white rounded-full animate-bounce delay-100"></div>
-                    <div className="w-2 h-2 bg-white rounded-full animate-bounce delay-200"></div>
-                  </div>
+                <div className="flex gap-1.5 rounded-2xl border border-default bg-surface-alt px-4 py-3" aria-label="Thinking">
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-emerald-500" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-emerald-500 [animation-delay:150ms]" />
+                  <span className="h-2 w-2 animate-bounce rounded-full bg-emerald-500 [animation-delay:300ms]" />
                 </div>
               </div>
             )}
-            
-            <div ref={messagesEndRef} />
           </div>
 
-          {/* Input Area - Fixed at bottom */}
-          <div className="pb-6">
-            {/* Quick Actions */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
-              <button
-                type="button"
-                onClick={() => {
-                  setInput('Help me create a debt payoff plan')
-                  setTimeout(() => formRef.current?.dispatchEvent(new Event('submit', { bubbles: true })), 0)
-                }}
-                className="text-xs bg-[#1a233a] hover:bg-[#2a3f5f] border border-gray-700 rounded px-3 py-2 transition cursor-pointer font-medium"
-              >
-                Debt Plan
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setInput('How can I save more money?')
-                  setTimeout(() => formRef.current?.dispatchEvent(new Event('submit', { bubbles: true })), 0)
-                }}
-                className="text-xs bg-[#1a233a] hover:bg-[#2a3f5f] border border-gray-700 rounded px-3 py-2 transition cursor-pointer font-medium"
-              >
-                Save More
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setInput('What\'s the best debt payoff strategy?')
-                  setTimeout(() => formRef.current?.dispatchEvent(new Event('submit', { bubbles: true })), 0)
-                }}
-                className="text-xs bg-[#1a233a] hover:bg-[#2a3f5f] border border-gray-700 rounded px-3 py-2 transition cursor-pointer font-medium"
-              >
-                Best Strategy
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setInput('How do I improve my financial health?')
-                  setTimeout(() => formRef.current?.dispatchEvent(new Event('submit', { bubbles: true })), 0)
-                }}
-                className="text-xs bg-[#1a233a] hover:bg-[#2a3f5f] border border-gray-700 rounded px-3 py-2 transition cursor-pointer font-medium"
-              >
-                Financial Health
-              </button>
+          {messages.length === 1 && (
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {STARTERS.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  onClick={() => void send(q)}
+                  disabled={loading}
+                  className="rounded-xl border border-default bg-surface px-3 py-2.5 text-left text-sm font-medium text-secondary transition hover:border-emerald-500/50 hover:text-primary disabled:opacity-50"
+                >
+                  {q}
+                </button>
+              ))}
             </div>
+          )}
 
-            {/* Input Form */}
-            <form ref={formRef} onSubmit={handleSendMessage} className="flex gap-2">
-              <input
-                type="text"
-                value={input}
-                onChange={e => setInput(e.target.value)}
-                placeholder="Ask me about debt, budgeting, savings, or financial strategies..."
-                className="flex-1 bg-[#1a233a] border border-gray-700 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-green-500 transition"
-                disabled={loading}
-              />
-              <button
-                type="submit"
-                disabled={loading || !input.trim()}
-                className="bg-green-500 hover:bg-green-600 disabled:bg-gray-600 text-black font-semibold px-6 py-3 rounded-lg transition flex items-center gap-2"
-              >
-                <Send size={20} />
-              </button>
-            </form>
-          </div>
-        </div>
-      </div>
+          <form onSubmit={onSubmit} className="mt-4 flex gap-2">
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask about your money..."
+              maxLength={4000}
+              disabled={loading}
+              aria-label="Your question"
+              className="min-w-0 flex-1 rounded-xl border border-default bg-surface px-4 py-3 text-primary placeholder:text-muted focus:border-emerald-500 focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={loading || !input.trim()}
+              aria-label="Send"
+              className="flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 font-semibold text-black transition hover:bg-emerald-400 disabled:opacity-50"
+            >
+              <Send size={18} />
+            </button>
+          </form>
+
+          <p className="mt-3 text-xs text-muted">
+            General information from your own entries, not licensed financial, tax or legal advice. Your questions and a
+            summary of your numbers are sent to our AI provider, Anthropic.{" "}
+            <button type="button" onClick={stopSharing} className="underline hover:text-primary">
+              Stop sharing
+            </button>
+          </p>
+        </>
+      )}
     </div>
   )
 }
