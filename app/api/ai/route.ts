@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { canUseAI } from "@/lib/permissions"
 import { requestHasAiConsent, AI_CONSENT_REQUIRED_MESSAGE } from "@/lib/aiConsent"
+import { checkAiRateLimit, AI_BRIEFLY_UNAVAILABLE_MESSAGE } from "@/lib/aiRateLimit"
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6"
@@ -49,10 +50,12 @@ export async function POST(req: Request) {
 
     // Per-user rate limit, DB-backed so it holds across serverless instances.
     // Protects the Anthropic budget from a single account hammering the route.
-    const { data: underLimit } = await supabase.rpc("check_and_increment_rate_limit", {
-      p_bucket: "ai",
-    })
-    if (underLimit === false) {
+    // Fails closed: if the check cannot run, nothing is sent to the AI.
+    const limit = await checkAiRateLimit(supabase, "ai")
+    if (limit === "error") {
+      return NextResponse.json({ advice: AI_BRIEFLY_UNAVAILABLE_MESSAGE }, { status: 503 })
+    }
+    if (limit === "limited") {
       return NextResponse.json({
         advice: "You have reached the AI insight limit for now. Please try again a bit later.",
       })
@@ -112,7 +115,9 @@ Give a short, specific insight (3-5 sentences, no preamble). Recommend snowball 
           .trim()
       : ""
 
-    return NextResponse.json({ advice: text || "Unable to generate advice right now." })
+    // aiGenerated marks a real insight, so the panel only offers "flag this
+    // answer" on those.
+    return NextResponse.json({ advice: text || "Unable to generate advice right now.", aiGenerated: text.length > 0 })
   } catch (err) {
     console.error("AI error:", err)
     return NextResponse.json({ advice: "Unable to generate advice right now." })

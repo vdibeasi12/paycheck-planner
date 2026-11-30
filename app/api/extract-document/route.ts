@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { requestHasAiConsent, AI_CONSENT_REQUIRED_MESSAGE } from "@/lib/aiConsent"
+import { checkAiRateLimit, AI_BRIEFLY_UNAVAILABLE_MESSAGE } from "@/lib/aiRateLimit"
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6"
@@ -128,10 +129,12 @@ export async function POST(req: Request) {
     // Per-user rate limit, DB-backed so it holds across serverless instances.
     // Falls back to the function's default bucket limit (20/hour) since
     // "extract" has no dedicated tier configured in the migration.
-    const { data: underLimit } = await supabase.rpc("check_and_increment_rate_limit", {
-      p_bucket: "extract",
-    })
-    if (underLimit === false) {
+    // Fails closed: if the check cannot run, nothing is sent to the AI.
+    const limit = await checkAiRateLimit(supabase, "extract")
+    if (limit === "error") {
+      return NextResponse.json({ success: false, error: AI_BRIEFLY_UNAVAILABLE_MESSAGE }, { status: 503 })
+    }
+    if (limit === "limited") {
       return NextResponse.json(
         { success: false, error: "You've reached the photo-scan limit for now. Please try again a bit later." },
         { status: 429 }

@@ -15,14 +15,19 @@
 //  - fixes the old quick-action buttons, which set the input and submitted
 //    in the same tick, so the submit handler still saw the empty input and
 //    nothing was ever sent;
-//  - uses the theme tokens, so it reads correctly in light and dark mode.
+//  - uses the theme tokens, so it reads correctly in light and dark mode;
+//  - lets the user flag an answer that looks wrong (AiAnswerFlag), which
+//    records the question and answer for review.
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Send, Sparkles } from "lucide-react"
 import { AiConsentCard } from "@/app/components/AiConsentPrompt"
+import AiAnswerFlag from "@/app/components/AiAnswerFlag"
 import { aiJsonHeaders, hasAiConsent, setAiConsent } from "@/lib/aiConsent"
 
-type Message = { id: string; role: "user" | "assistant"; content: string }
+// question: set on real answers from the assistant (not the greeting or a
+// connection error), so those answers can be flagged with what was asked.
+type Message = { id: string; role: "user" | "assistant"; content: string; question?: string }
 
 const GREETING: Message = {
   id: "greeting",
@@ -123,12 +128,14 @@ export default function AIChatPage() {
         setAiConsent(false)
         setConsent(false)
       }
+      const answered = res.ok && data?.aiGenerated === true && typeof data?.response === "string"
       setMessages((prev) => [
         ...prev,
         {
           id: `a${Date.now()}`,
           role: "assistant",
           content: typeof data?.response === "string" && data.response ? data.response : "Sorry, please try that again.",
+          question: answered ? question : undefined,
         },
       ])
     } catch {
@@ -147,7 +154,7 @@ export default function AIChatPage() {
   }
 
   function stopSharing() {
-    setAiConsent(false)
+    setAiConsent(false, true)
     setConsent(false)
     setMessages([GREETING])
   }
@@ -171,7 +178,7 @@ export default function AIChatPage() {
           <AiConsentCard
             whatIsSent={WHAT_IS_SENT}
             onAllow={() => {
-              setAiConsent(true)
+              setAiConsent(true, true)
               setConsent(true)
             }}
           />
@@ -196,6 +203,9 @@ export default function AIChatPage() {
                   }`}
                 >
                   {m.role === "user" ? <p className="whitespace-pre-wrap">{m.content}</p> : <Formatted text={m.content} />}
+                  {m.role === "assistant" && m.question && (
+                    <AiAnswerFlag feature="AI Money Assistant" question={m.question} answer={m.content} />
+                  )}
                 </div>
               </div>
             ))}

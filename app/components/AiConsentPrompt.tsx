@@ -82,7 +82,7 @@ export function useAiConsentPrompt(whatIsSent: string): {
   const resolver = useRef<((ok: boolean) => void) | null>(null)
 
   const finish = useCallback((ok: boolean) => {
-    if (ok) setAiConsent(true)
+    if (ok) setAiConsent(true, true)
     setPending(false)
     const r = resolver.current
     resolver.current = null

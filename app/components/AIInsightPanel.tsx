@@ -4,11 +4,15 @@ import { useState } from "react"
 import { Sparkles, Loader2 } from "lucide-react"
 import { aiJsonHeaders } from "@/lib/aiConsent"
 import { useAiConsentPrompt } from "@/app/components/AiConsentPrompt"
+import AiAnswerFlag from "@/app/components/AiAnswerFlag"
 
 type Debt = Record<string, any>
 
 export default function AIInsightPanel({ debts }: { debts: Debt[] }) {
   const [advice, setAdvice] = useState<string | null>(null)
+  // True only for a real insight from the AI, so a limit or error message
+  // never gets a "flag this answer" control.
+  const [fromAi, setFromAi] = useState(false)
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -30,6 +34,7 @@ export default function AIInsightPanel({ debts }: { debts: Debt[] }) {
         body: JSON.stringify({ debts }),
       })
       const data = await res.json().catch(() => ({}))
+      setFromAi(res.ok && data?.aiGenerated === true && typeof data?.advice === "string")
       setAdvice(
         typeof data?.advice === "string"
           ? data.advice
@@ -53,9 +58,19 @@ export default function AIInsightPanel({ debts }: { debts: Debt[] }) {
   return (
     <div className="space-y-3">
       {advice ? (
-        <p className="whitespace-pre-line text-sm leading-relaxed text-gray-200">
-          {advice}
-        </p>
+        <div>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-gray-200">
+            {advice}
+          </p>
+          {fromAi && (
+            <AiAnswerFlag
+              key={advice}
+              feature="AI debt insight"
+              question="Debt payoff insight for the debts on this account"
+              answer={advice}
+            />
+          )}
+        </div>
       ) : (
         <p className="text-sm text-gray-400">
           Get a personalized insight on which debt to tackle first and why.

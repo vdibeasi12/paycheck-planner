@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { canUseAI } from "@/lib/permissions"
 import { requestHasAiConsent, AI_CONSENT_REQUIRED_MESSAGE } from "@/lib/aiConsent"
 import { loadFinancialFile } from "@/lib/financialContext"
+import { checkAiRateLimit, AI_BRIEFLY_UNAVAILABLE_MESSAGE } from "@/lib/aiRateLimit"
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6"
@@ -86,10 +87,12 @@ export async function POST(request: Request) {
     }
 
     // Per-user rate limit, DB-backed so it holds across serverless instances.
-    const { data: underLimit } = await supabase.rpc("check_and_increment_rate_limit", {
-      p_bucket: "chat",
-    })
-    if (underLimit === false) {
+    // Fails closed: if the check cannot run, nothing is sent to the AI.
+    const limit = await checkAiRateLimit(supabase, "chat")
+    if (limit === "error") {
+      return NextResponse.json({ response: AI_BRIEFLY_UNAVAILABLE_MESSAGE }, { status: 503 })
+    }
+    if (limit === "limited") {
       return NextResponse.json(
         {
           response:
@@ -174,8 +177,11 @@ export async function POST(request: Request) {
           .trim()
       : ""
 
+    // aiGenerated marks a real answer from the model, so the chat screen only
+    // offers "flag this answer" on those (not on limit or error messages).
     return NextResponse.json({
       response: text || "I'm not sure how to answer that - could you rephrase?",
+      aiGenerated: text.length > 0,
     })
   } catch (error) {
     console.error("Chat API error:", error)

@@ -20,6 +20,11 @@
 //    the UI.
 //  - The user can withdraw permission at any time (the AI chat page has a
 //    "Stop sharing" link), which removes the stored answer.
+//  - Each Allow and each Stop sharing is also recorded on the user's account
+//    (Supabase auth user_metadata.ai_consent: the current answer, when, on
+//    which page, plus the last 20 changes), so there is a dated record of
+//    who agreed and when that does not depend on one device's storage.
+//    No database change: user_metadata already exists on every account.
 
 export const AI_CONSENT_HEADER = "x-pp-ai-consent"
 export const AI_CONSENT_STORAGE_KEY = "pp:ai-consent:v1"
@@ -40,7 +45,10 @@ export function hasAiConsent(): boolean {
   }
 }
 
-export function setAiConsent(granted: boolean): void {
+// recordOnAccount: true when this is the user's own choice (they tapped
+// Allow or Stop sharing). False when the app is only clearing a stale local
+// answer, e.g. after the server said permission was missing.
+export function setAiConsent(granted: boolean, recordOnAccount = false): void {
   if (typeof window === "undefined") return
   try {
     if (granted) {
@@ -51,6 +59,48 @@ export function setAiConsent(granted: boolean): void {
   } catch {
     // Storage blocked (private mode, some WebViews): the user is simply asked
     // again next time, which is the safe direction to fail in.
+  }
+  if (recordOnAccount) void recordAiConsentOnAccount(granted)
+}
+
+type AiConsentEntry = { granted: boolean; at: string; page: string }
+
+const AI_CONSENT_HISTORY_MAX = 20
+
+// Best effort: a failure here never blocks the user's choice, which is
+// already in effect on this device.
+async function recordAiConsentOnAccount(granted: boolean): Promise<void> {
+  try {
+    // Loaded only when needed, so the server routes that import this file
+    // never pull in the browser Supabase client.
+    const { supabase } = await import("@/lib/supabase/client")
+    const { data } = await supabase.auth.getUser()
+    const user = data?.user
+    if (!user) return
+    const previous = (user.user_metadata as Record<string, unknown> | undefined)?.ai_consent as
+      | { history?: unknown }
+      | undefined
+    const history: AiConsentEntry[] = Array.isArray(previous?.history)
+      ? (previous!.history as AiConsentEntry[]).slice(-(AI_CONSENT_HISTORY_MAX - 1))
+      : []
+    const entry: AiConsentEntry = {
+      granted,
+      at: new Date().toISOString(),
+      page: window.location.pathname.slice(0, 100),
+    }
+    await supabase.auth.updateUser({
+      data: {
+        ai_consent: {
+          granted,
+          at: entry.at,
+          page: entry.page,
+          provider: AI_PROVIDER_NAME,
+          history: [...history, entry],
+        },
+      },
+    })
+  } catch {
+    // Offline or signed out: nothing to record against.
   }
 }
 

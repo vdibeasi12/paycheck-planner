@@ -70,7 +70,9 @@ export default function PrivacyPage() {
                 Allow in the app. After that, the question you ask or the document you upload is sent, and for the AI chat a
                 summary of the balances, income, bills, debts and goals you have entered is included so the answer can use
                 your own numbers. Under Anthropic&apos;s commercial terms this data is not used to train its models. You can
-                stop sharing at any time from the AI Chat page.
+                stop sharing at any time from the AI Chat page. We keep a dated record on your account of when you
+                allowed or stopped sharing. If you flag an AI answer as wrong, that question and answer are stored with
+                your feedback so we can review and fix it.
               </li>
             </ul>
             <p className="mt-2">

@@ -11,6 +11,7 @@ import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { canUseCsvImport } from "@/lib/permissions"
 import { requestHasAiConsent, AI_CONSENT_REQUIRED_MESSAGE } from "@/lib/aiConsent"
+import { checkAiRateLimit, AI_BRIEFLY_UNAVAILABLE_MESSAGE } from "@/lib/aiRateLimit"
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6"
@@ -108,10 +109,12 @@ export async function POST(req: Request) {
     // its own, stricter bucket -- see the matching branch added to
     // check_and_increment_rate_limit in
     // supabase/migrations/20260815160000_add_extract_statement_rate_limit.sql.
-    const { data: underLimit } = await supabase.rpc("check_and_increment_rate_limit", {
-      p_bucket: "extract_statement",
-    })
-    if (underLimit === false) {
+    // Fails closed: if the check cannot run, nothing is sent to the AI.
+    const limit = await checkAiRateLimit(supabase, "extract_statement")
+    if (limit === "error") {
+      return NextResponse.json({ success: false, error: AI_BRIEFLY_UNAVAILABLE_MESSAGE }, { status: 503 })
+    }
+    if (limit === "limited") {
       return NextResponse.json(
         { success: false, error: "You've reached the statement-import limit for now. Please try again a bit later." },
         { status: 429 }
