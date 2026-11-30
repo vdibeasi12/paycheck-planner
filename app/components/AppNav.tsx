@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Menu, X } from "lucide-react"
 import { hardSignOut } from "@/lib/signOut"
+import DisplaySettingsMenu from "./DisplaySettingsMenu"
 
 // Primary in-app destinations for a logged-in user.
 const LINKS = [
@@ -16,11 +17,11 @@ const LINKS = [
   { href: "/ai-chat", label: "AI Chat" },
 ]
 
-// Marketing tabs for logged-out visitors (Nov 30 2026). "How it works" is the
-// homepage section with id="how-it-works" (app/page.tsx).
+// Marketing tabs for logged-out visitors (Nov 30 2026). "How it works" is its
+// own page (app/how-it-works), not a homepage anchor.
 const PUBLIC_LINKS = [
   { href: "/features", label: "Features" },
-  { href: "/#how-it-works", label: "How it works" },
+  { href: "/how-it-works", label: "How it works" },
   { href: "/pricing", label: "Pricing" },
   { href: "/calculators", label: "Calculators" },
   { href: "/blog", label: "Financial Hub" },
@@ -38,60 +39,82 @@ export default function AppNav({ loggedIn }: { loggedIn: boolean }) {
   const p = pathname || ""
   const isActive = (href: string) => p === href || p.startsWith(href + "/")
 
-  // Logged-out visitors see the marketing tabs.
+  // Logged-out visitors: the marketing top bar.
   //
-  // Nov 30 2026 (Vince): the logged-out bar used to be just Pricing + Login,
-  // so Features, Calculators and the Financial Hub were only reachable from
-  // the footer. Five tabs now, inline from xl (1280px) up -- at 1024px the
-  // theme/language/currency controls leave no room and the logo wrapped onto
-  // its own line -- and below that they fold into a menu button so the row
-  // never runs off a phone. Login stays visible and unwrapped at every width
-  // (the Sep 12 2026 overflow fix: whitespace-nowrap, tight padding).
+  // Nov 30 2026 (Vince: "this can look better ... it should look professional
+  // and organized"). The bar is a three-column grid set up in app/layout.tsx:
+  // logo on the left, the five tabs centered, and on the right one settings
+  // icon (theme/language/currency, which used to be three inline controls
+  // crowding the tabs), "Log in" and the "Get started" button. Below lg
+  // (1024px) the tabs move into a menu panel. Login stays visible and
+  // unwrapped at every width (the Sep 12 2026 phone overflow fix).
   if (!loggedIn) {
     return (
       <>
-        <nav className="hidden xl:flex items-center gap-6" aria-label="Main">
+        <nav className="hidden lg:flex items-center justify-self-center gap-1" aria-label="Main">
           {PUBLIC_LINKS.map((l) => (
             <Link
               key={l.href}
               href={l.href}
-              className={`text-sm font-medium transition whitespace-nowrap ${
-                isActive(l.href) ? "text-green-400" : "text-secondary hover:text-primary"
+              aria-current={isActive(l.href) ? "page" : undefined}
+              className={`rounded-lg px-3 py-2 text-sm font-medium transition whitespace-nowrap ${
+                isActive(l.href)
+                  ? "text-primary bg-white/[0.07]"
+                  : "text-secondary hover:text-primary hover:bg-white/[0.06]"
               }`}
             >
               {l.label}
             </Link>
           ))}
         </nav>
-        <Link
-          href="/login"
-          className="bg-green-500 hover:bg-green-600 text-black font-semibold px-4 sm:px-6 py-2 rounded text-sm transition whitespace-nowrap"
-        >
-          Login
-        </Link>
-        <button
-          onClick={() => setOpen((v) => !v)}
-          className="xl:hidden text-secondary p-2 -mr-2"
-          aria-label={open ? "Close menu" : "Open menu"}
-          aria-expanded={open}
-        >
-          {open ? <X size={22} /> : <Menu size={22} />}
-        </button>
+
+        <div className="col-start-3 flex items-center justify-self-end gap-1 sm:gap-2">
+          <DisplaySettingsMenu compact />
+          <Link
+            href="/login"
+            className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold text-primary transition hover:bg-white/[0.06]"
+          >
+            Log in
+          </Link>
+          <Link
+            href="/signup"
+            className="hidden sm:inline-flex whitespace-nowrap rounded-lg bg-green-500 px-4 py-2 text-sm font-semibold text-black transition hover:bg-green-600"
+          >
+            Get started
+          </Link>
+          <button
+            onClick={() => setOpen((v) => !v)}
+            className="lg:hidden rounded-lg p-2 -mr-2 text-secondary transition hover:text-primary"
+            aria-label={open ? "Close menu" : "Open menu"}
+            aria-expanded={open}
+          >
+            {open ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </div>
+
         {open && (
-          <div className="xl:hidden absolute left-0 right-0 top-full bg-surface border-b border-default shadow-lg">
-            <div className="flex flex-col px-6 py-2">
+          <div className="lg:hidden absolute left-0 right-0 top-full border-b border-default bg-surface shadow-lg">
+            <div className="mx-auto flex max-w-7xl flex-col px-6 py-3">
               {PUBLIC_LINKS.map((l) => (
                 <Link
                   key={l.href}
                   href={l.href}
                   onClick={() => setOpen(false)}
-                  className={`py-3 text-base font-medium border-b border-subtle/60 last:border-b-0 ${
-                    isActive(l.href) ? "text-green-400" : "text-secondary"
+                  aria-current={isActive(l.href) ? "page" : undefined}
+                  className={`rounded-lg px-3 py-3 text-base font-medium transition ${
+                    isActive(l.href) ? "text-primary bg-white/[0.07]" : "text-secondary hover:text-primary"
                   }`}
                 >
                   {l.label}
                 </Link>
               ))}
+              <Link
+                href="/signup"
+                onClick={() => setOpen(false)}
+                className="mt-3 rounded-lg bg-green-500 px-4 py-3 text-center text-base font-semibold text-black transition hover:bg-green-600"
+              >
+                Get started free
+              </Link>
             </div>
           </div>
         )}

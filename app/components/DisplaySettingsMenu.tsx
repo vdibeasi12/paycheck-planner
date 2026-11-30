@@ -30,7 +30,10 @@ import ThemeToggle from "./ThemeToggle"
 import LocaleCurrencySelector from "./LocaleCurrencySelector"
 import { useLocale } from "@/lib/i18n/LocaleProvider"
 
-export default function DisplaySettingsMenu() {
+// compact (Nov 30 2026): always the single icon button, at every width. The
+// logged-out top bar uses it so theme/language/currency don't crowd the
+// navigation tabs; the logged-in Sidebar keeps the default behavior.
+export default function DisplaySettingsMenu({ compact = false }: { compact?: boolean } = {}) {
   const [open, setOpen] = useState(false)
   const wrapRef = useRef<HTMLDivElement>(null)
   const { t } = useLocale()
@@ -61,13 +64,13 @@ export default function DisplaySettingsMenu() {
   return (
     <>
       {/* sm and up: unchanged from what shipped before. */}
-      <div className="hidden items-center gap-4 sm:flex">
+      <div className={compact ? "hidden" : "hidden items-center gap-4 sm:flex"}>
         <ThemeToggle inline />
         <LocaleCurrencySelector inline />
       </div>
 
       {/* Below sm: one button. */}
-      <div className="relative sm:hidden" ref={wrapRef}>
+      <div className={compact ? "relative" : "relative sm:hidden"} ref={wrapRef}>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}

@@ -17,7 +17,6 @@ import { isProtectedPath } from "@/lib/protectedRoutes"
 import Sidebar from "./components/Sidebar"
 import FloatingChat from "./components/FloatingChat"
 import FeedbackWidget from "./components/FeedbackWidget"
-import DisplaySettingsMenu from "./components/DisplaySettingsMenu"
 import { ThemeProvider, THEME_INIT_SCRIPT } from "./components/ThemeProvider"
 import StructuredData from "./components/StructuredData"
 import { LocaleProvider } from "@/lib/i18n/LocaleProvider"
@@ -271,18 +270,15 @@ export default async function RootLayout({
                 see either the app chrome or the marketing bar) skip this. */}
             {!user && (
               <header className="border-b border-default bg-canvas/95 backdrop-blur sticky top-0 z-50 pt-[env(safe-area-inset-top)]">
-                <div className="w-full px-6 py-4 flex flex-wrap gap-y-3 justify-between items-center">
-                  <Link href="/" className="flex items-center hover:opacity-80 transition">
-                    <Logo size="md" />
+                {/* Nov 30 2026: a three-column grid -- logo left, tabs
+                    centered, actions right (see AppNav) -- aligned to the
+                    same 1280px column as the page content. Theme, language
+                    and currency now sit in AppNav's one settings icon. */}
+                <div className="mx-auto grid h-16 w-full max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-3 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr]">
+                  <Link href="/" className="flex items-center justify-self-start hover:opacity-80 transition">
+                    <Logo size="sm" />
                   </Link>
-
-                  {/* gap-2 on a phone, gap-4 once there is room. The old
-                      flat gap-4 spent 24px of a 360px screen on whitespace
-                      between controls that were already overflowing. */}
-                  <div className="flex items-center gap-2 sm:gap-4">
-                    <DisplaySettingsMenu />
-                    <AppNav loggedIn={false} />
-                  </div>
+                  <AppNav loggedIn={false} />
                 </div>
               </header>
             )}

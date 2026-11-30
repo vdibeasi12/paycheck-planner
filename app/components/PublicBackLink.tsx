@@ -104,7 +104,7 @@ export default function PublicBackLink() {
   }
 
   return (
-    <div className="w-full px-6 pt-4">
+    <div className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6">
       <button
         type="button"
         onClick={goBack}
