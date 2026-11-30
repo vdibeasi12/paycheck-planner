@@ -16,6 +16,7 @@ import PaycheckAllocation from './components/home/PaycheckAllocation'
 import MoneyHealthDashboard from './components/home/MoneyHealthDashboard'
 import DebtPayoffMoment from './components/home/DebtPayoffMoment'
 import Differentiation from './components/home/Differentiation'
+import SafeToSpendShowcase from './components/home/SafeToSpendShowcase'
 import { buildHomeSample, formatUsd, HOME_SAMPLE_SERVER_DATE } from '@/lib/homeSample'
 
 // SSR can't tell native from web, so it always renders this page's real
@@ -185,13 +186,16 @@ export default function HomePage() {
             something sitting beside the copy. Right column's share of the
             row grew from ~53% to ~61% here (ratio, not text size) so the
             product mock reads as substantially larger and more dominant. */}
-        <div className="grid md:grid-cols-[1fr_1.4fr] lg:grid-cols-[0.85fr_1.4fr] gap-10 lg:gap-16 items-center">
+        {/* Nov 30 2026: copy column widened at lg (0.85fr -> 1fr) and the
+            headline sized 56px there, so "before it arrives." stays on one
+            line instead of breaking onto a fifth. */}
+        <div className="grid md:grid-cols-[1fr_1.4fr] lg:grid-cols-[1fr_1.3fr] gap-10 lg:gap-14 items-center">
           <div>
             {/* Nov 30 2026: positioning headline ("Know exactly where every
                 paycheck goes, before it arrives") is longer than the old
                 "Plan Every Paycheck. Eliminate Debt Faster.", so the desktop
                 size steps down from 72px to keep it to four lines. */}
-            <h1 className="text-[40px] md:text-[56px] lg:text-[62px] font-extrabold mb-7 leading-[1.02] tracking-tight max-w-[720px]">
+            <h1 className="text-[40px] md:text-[52px] lg:text-[56px] font-extrabold mb-7 leading-[1.02] tracking-tight max-w-[720px]">
               {t('home.heroPrefix')}<br />
               <span className="text-green-500">{t('home.heroHighlight')}</span>{t('home.heroSuffix')}
             </h1>
@@ -226,6 +230,16 @@ export default function HomePage() {
 
       {/* Social proof / milestone -- real live member count, not a fabricated number */}
       <MemberMilestone />
+
+      {/* SAFE TO SPEND + PAYCHECK SHIELD -- Nov 30 2026 (Phase 2): the two
+          features that most set the product apart, shown with the app's own
+          engines' output for the sample household. */}
+      <SafeToSpendShowcase
+        eyebrow={t('home.stsEyebrow')}
+        heading={t('home.stsHeading')}
+        desc={t('home.stsDesc')}
+        sample={sample}
+      />
 
       {/* PLAN -- "Where does my paycheck actually go?" One proportional bar
           carries the whole idea; see PaycheckAllocation for detail. */}

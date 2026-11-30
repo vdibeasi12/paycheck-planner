@@ -58,7 +58,7 @@ export const TIERS: Tier[] = [
   {
     id: "starter",
     name: "Momentum",
-    tagline: "Start the momentum -- charts that show your debt shrinking.",
+    tagline: "Start the momentum \u2014 charts that show your debt shrinking.",
     priceMonthly: 3.99,
     priceAnnual: 39.99, // ~10 months -- two months free
     cta: "Build Momentum",

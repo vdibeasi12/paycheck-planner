@@ -82,5 +82,32 @@ const DAY = 24 * 60 * 60 * 1000
   check(!cur.capped && !plan.capped && !cur.nonAmortizing, "both payoff runs finish")
 }
 
+// 4. Phase 2: Safe to Spend and Paycheck Shield come from the app's own
+//    engines, and agree with the hero's simple split on every day of a year.
+{
+  let allOk = true
+  let shieldOk = true
+  for (let i = 0; i < 366; i++) {
+    const s = buildHomeSample(new Date(2026, 0, 1 + i))
+    if (s.safeToSpend !== s.paycheck - s.bills - s.debtPayment - s.savings) allOk = false
+    const last = s.sts.events[s.sts.events.length - 1]
+    if (!last || last.balanceAfter !== s.safeToSpend || !last.lowest) allOk = false
+    if (s.sts.events.filter((e) => e.lowest).length !== 1) allOk = false
+    if (s.shield.scenarios.length !== 5 || s.shield.score < 0 || s.shield.score > 100) shieldOk = false
+  }
+  check(allOk, "every day of 2026: the Safe to Spend engine gives paycheck - bills - debt - savings, and its tightest day is the last payment")
+  check(shieldOk, "every day of 2026: Paycheck Shield returns a 0-100 score and the 5 shown scenarios")
+  check(
+    SAMPLE_DEBTS.reduce((t, d) => t + d.minimum_payment, 0) === 450,
+    "the debt minimums add up to the $450 debt payment"
+  )
+  const s = buildHomeSample(new Date(2026, 10, 30))
+  const repair = s.shield.scenarios.find((x) => x.label === "$750 car repair")
+  check(repair?.verdict === "breaks", "a $750 repair breaks a plan with $570 Safe to Spend")
+  const small = s.shield.scenarios.find((x) => x.label === "Unexpected $250 expense")
+  check(small?.verdict !== "breaks", "a $250 surprise does not break it")
+  check(s.sts.nextPaydayAfterLabel === "Fri, Dec 18", "the next paycheck after Dec 4 is Fri, Dec 18")
+}
+
 console.log(`homeSample: ${passed} passed, ${failed} failed`)
 if (failed > 0) process.exit(1)
