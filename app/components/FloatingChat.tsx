@@ -46,7 +46,7 @@ const FAQS: Faq[] = [
   {
     keywords: ["upgrade", "pricing", "price", "plan", "plans", "premium", "starter", "cost", "how much", "subscribe", "subscription"],
     answer:
-      "See Pricing in the top menu. Free lets you track debts, bills, and goals; Starter unlocks charts; Premium unlocks debt-payoff strategies and the AI advisor.",
+      "See Pricing in the top menu. Free covers bills, paychecks, goals and up to 3 debts; Momentum adds charts and up to 10 debts; Accelerate adds Snowball & Avalanche payoff, the AI Money Assistant, photo capture and statement import.",
   },
   {
     keywords: ["chart", "charts", "insight", "insights", "analytics", "graph", "report"],
@@ -54,9 +54,9 @@ const FAQS: Faq[] = [
       "Charts and analytics live under Insights in the top menu (available on the Momentum and Accelerate plans).",
   },
   {
-    keywords: ["ai advisor", "ai chat", "ai financial", "financial advisor", "ai help"],
+    keywords: ["ai advisor", "ai chat", "ai financial", "financial advisor", "ai help", "ai assistant", "cfo", "afford"],
     answer:
-      "The AI Financial Advisor (AI Chat in the menu) gives personalized, in-depth advice and is part of the Premium plan.",
+      "The AI Money Assistant (AI Chat in the menu) answers questions like \"can I afford this?\" or \"what's due before payday?\" using your own balances, bills, debts and paychecks. It's included with Accelerate and Autopilot, and it asks your permission before using your data.",
   },
   {
     keywords: ["password", "log in", "login", "sign in", "2fa", "two-factor", "two factor", "security", "my account", "change email"],

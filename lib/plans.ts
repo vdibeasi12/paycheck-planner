@@ -134,7 +134,9 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
   {
     group: "Smart tools",
     rows: [
-      { label: "AI insights & support", free: false, starter: false, premium: true, connected: true },
+      // Nov 30 2026: the AI chat now answers from the user's own numbers
+      // (lib/financialContext.ts), so the row says what it actually does.
+      { label: "AI Money Assistant (answers from your numbers)", free: false, starter: false, premium: true, connected: true },
       { label: "Camera bill & paycheck capture", free: false, starter: false, premium: true, connected: true },
       // Was starter-and-up when this lived on a separate Report page; now it's
       // a "Download PDF summary" action on the Payoff Plan page, which is

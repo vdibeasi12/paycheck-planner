@@ -88,8 +88,8 @@ const STEP_DEFS: StepDef[] = [
   },
   {
     key: "ai", rank: 2, kind: "action", href: "/ai-chat", Icon: MessageSquare, progressKey: "ai_tried",
-    title: "Try AI Insights",
-    desc: "Ask questions about your own numbers in plain English.",
+    title: "Ask your AI Money Assistant",
+    desc: "Ask \"can I afford it?\" or \"what's due before payday?\" and get answers worked out from your own balances, bills and debts.",
   },
   {
     key: "connect_bank", rank: 3, kind: "plaid", href: "/account", Icon: CreditCard,

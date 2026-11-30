@@ -164,10 +164,10 @@ const SECTIONS: Section[] = [
     intro: "Tools for understanding your money, not just tracking it.",
     features: [
       {
-        name: "AI insights and support",
+        name: "AI Money Assistant",
         plan: "Accelerate",
         body:
-          "Ask questions about your own plan in plain English and get suggestions based on your real bills, debts and paychecks.",
+          "Like having a CFO in your pocket. Ask \"Can I afford this?\", \"What's due before payday?\" or \"How do I get out of debt faster?\" and get answers worked out from your own balances, paychecks, bills and debts -- the same numbers you see in the app. It asks your permission before using your data.",
       },
       {
         name: "Paycheck Planner University",

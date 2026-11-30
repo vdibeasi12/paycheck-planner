@@ -570,12 +570,20 @@ export default async function DashboardPage() {
           <h2 className="text-lg font-semibold">AI Insights</h2>
           <InfoHint
             label="About AI Insights"
-            text="Personalized, AI-generated suggestions based on your debts and budget. Accelerate."
+            text="A quick AI read on which debt to tackle first. For anything else -- can I afford this, what's due before payday -- ask the AI Money Assistant, which answers from all of your numbers. Accelerate."
           />
         </div>
 
         <div className={!canUseAI ? "opacity-40 pointer-events-none" : ""}>
           <AIInsightPanel debts={debts} />
+          {/* Nov 30 2026: the AI chat now answers from the user's own
+              numbers (lib/financialContext.ts), so point to it from here. */}
+          <Link
+            href="/ai-chat"
+            className="mt-4 inline-flex text-sm font-semibold text-emerald-400 hover:text-emerald-300"
+          >
+            Ask the AI Money Assistant about your money &rarr;
+          </Link>
         </div>
 
         {!canUseAI && (
