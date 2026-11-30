@@ -125,11 +125,11 @@ export default function PaywallOverlay({
 
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm rounded-xl" />
+      <div className="absolute inset-0 bg-canvas/75 backdrop-blur-sm rounded-xl" />
 
       <div className="relative z-30 text-center px-6">
-        <h3 className="text-xl font-semibold mb-2">{title}</h3>
-        <p className="text-gray-300 mb-4">{description}</p>
+        <h3 className="text-xl font-semibold text-primary mb-2">{title}</h3>
+        <p className="text-secondary mb-4">{description}</p>
 
         <button
           onClick={handleCheckout}

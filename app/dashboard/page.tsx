@@ -446,12 +446,9 @@ export default async function DashboardPage() {
           Everything below here is the detail. It is all still on this page,
           in the same order it was, and all of it is still correct -- it is
           just no longer competing with the answer for the top of the screen.
+          Nov 29 2026: the small "THE DETAIL" divider label that used to sit
+          here was removed -- it read like a leftover design-draft note.
           --------------------------------------------------------------- */}
-      <div className="flex items-center gap-3 pt-2">
-        <span className="h-px flex-1 bg-white/10" />
-        <span className="text-[11px] font-medium uppercase tracking-wider text-muted">The detail</span>
-        <span className="h-px flex-1 bg-white/10" />
-      </div>
 
       {accountSplit.isSplit ? (
         <div className="space-y-6">
@@ -552,7 +549,7 @@ export default async function DashboardPage() {
         </div>
 
         <div className={!canUseSnowball ? "opacity-40 pointer-events-none" : ""}>
-          <DebtStrategyRace plan={effectivePlan} />
+          <DebtStrategyRace plan={effectivePlan} debts={debts} />
         </div>
 
         {!canUseSnowball && (

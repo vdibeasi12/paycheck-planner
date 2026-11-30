@@ -79,7 +79,7 @@ export default function DebtList({ debts }: { debts: Debt[] | null | undefined }
         </div>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
             {sorted.map((d) => {
               const Icon = iconFor(d.debt_type)
               const pct = totalBalance > 0 ? ((Number(d.balance) || 0) / totalBalance) * 100 : 0

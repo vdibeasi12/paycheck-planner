@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, useEffect, useState } from "react"
+import { Fragment, useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
@@ -49,39 +49,75 @@ import { hardSignOut } from "@/lib/signOut"
 // set on the first item of each cluster -- renderLinks() below reads it to
 // print a small section header there.
 const LINKS = [
-  { href: "/dashboard", labelKey: "nav.dashboard", Icon: LayoutDashboard, group: "money" },
+  { href: "/dashboard", labelKey: "nav.dashboard", Icon: LayoutDashboard, tone: "emerald", group: "money" },
   // Sep 9 2026, Vince: "create a new section for safe to spend so it's not
   // buried in several different places" -- the one canonical home for both
   // the paycheck-cycle number (Dashboard/Survival Mode) and the new monthly
   // Committed Money / Financially Free Money view. Placed right under
   // Dashboard since it's the flagship number people check most often.
-  { href: "/safe-to-spend", labelKey: "nav.safeToSpend", Icon: PiggyBank },
-  { href: "/survival-mode", labelKey: "nav.survivalMode", Icon: LifeBuoy },
-  { href: "/bills-debts", labelKey: "nav.billsDebts", Icon: Receipt },
-  { href: "/calendar", labelKey: "nav.calendar", Icon: Calendar },
-  { href: "/income", labelKey: "nav.income", Icon: Wallet },
-  { href: "/amortization", labelKey: "nav.payoffPlan", Icon: CalendarClock },
+  { href: "/safe-to-spend", labelKey: "nav.safeToSpend", Icon: PiggyBank, tone: "sky" },
+  { href: "/survival-mode", labelKey: "nav.survivalMode", Icon: LifeBuoy, tone: "rose" },
+  { href: "/bills-debts", labelKey: "nav.billsDebts", Icon: Receipt, tone: "violet" },
+  { href: "/calendar", labelKey: "nav.calendar", Icon: Calendar, tone: "amber" },
+  { href: "/income", labelKey: "nav.income", Icon: Wallet, tone: "green" },
+  { href: "/amortization", labelKey: "nav.payoffPlan", Icon: CalendarClock, tone: "indigo" },
 
-  { href: "/paycheck-shield", labelKey: "nav.paycheckShield", Icon: Shield, group: "grow" },
-  { href: "/paycheck-autopilot", labelKey: "nav.paycheckAutopilot", Icon: Wand2 },
-  { href: "/plan-drift", labelKey: "nav.planDrift", Icon: GitCompare },
-  { href: "/goals", labelKey: "nav.goals", Icon: Target },
-  { href: "/achievements", labelKey: "nav.achievements", Icon: Trophy },
-  { href: "/money-score", labelKey: "nav.moneyScore", Icon: Gauge },
+  { href: "/paycheck-shield", labelKey: "nav.paycheckShield", Icon: Shield, tone: "blue", group: "grow" },
+  { href: "/paycheck-autopilot", labelKey: "nav.paycheckAutopilot", Icon: Wand2, tone: "fuchsia" },
+  { href: "/plan-drift", labelKey: "nav.planDrift", Icon: GitCompare, tone: "orange" },
+  { href: "/goals", labelKey: "nav.goals", Icon: Target, tone: "pink" },
+  { href: "/achievements", labelKey: "nav.achievements", Icon: Trophy, tone: "yellow" },
+  { href: "/money-score", labelKey: "nav.moneyScore", Icon: Gauge, tone: "teal" },
 
   // Report was collapsed into a "Download PDF summary" action on the Payoff
   // Plan page (/amortization) -- no separate Report link/page anymore.
-  { href: "/insights", labelKey: "nav.insights", Icon: BarChart3, group: "reports" },
-  { href: "/analytics", labelKey: "nav.analytics", Icon: PieChart },
+  { href: "/insights", labelKey: "nav.insights", Icon: BarChart3, tone: "sky", group: "reports" },
+  { href: "/analytics", labelKey: "nav.analytics", Icon: PieChart, tone: "violet" },
 
   // Calculators and the 30-Day Challenge are deliberately not linked here --
   // Financial Hub already surfaces both as cards, and duplicating them in
   // the sidebar just adds clutter. Reach them via Financial Hub instead.
-  { href: "/blog", labelKey: "nav.financialHub", Icon: BookOpen, group: "learn" },
-  { href: "/university", labelKey: "nav.university", Icon: GraduationCap },
+  { href: "/blog", labelKey: "nav.financialHub", Icon: BookOpen, tone: "orange", group: "learn" },
+  { href: "/university", labelKey: "nav.university", Icon: GraduationCap, tone: "indigo" },
 
-  { href: "/ai-chat", labelKey: "nav.aiChat", Icon: MessageSquare },
+  { href: "/ai-chat", labelKey: "nav.aiChat", Icon: MessageSquare, tone: "fuchsia" },
 ]
+
+// Nov 29 2026 (Vince: "give it color that will attract more people and make
+// it look fun and easy to use"): every nav icon sits in a small chip tinted
+// with its own color, so each section is recognisable at a glance instead of
+// a column of identical gray icons. The active page gets the solid version.
+// Translucent tints read on both the dark and the light canvas; full class
+// strings are spelled out literally so Tailwind keeps them.
+const CHIP: Record<string, { idle: string; active: string }> = {
+  emerald: { idle: "bg-emerald-500/15 text-emerald-400", active: "bg-emerald-500 text-white" },
+  sky: { idle: "bg-sky-500/15 text-sky-400", active: "bg-sky-500 text-white" },
+  rose: { idle: "bg-rose-500/15 text-rose-400", active: "bg-rose-500 text-white" },
+  violet: { idle: "bg-violet-500/15 text-violet-400", active: "bg-violet-500 text-white" },
+  amber: { idle: "bg-amber-500/15 text-amber-400", active: "bg-amber-500 text-white" },
+  green: { idle: "bg-green-500/15 text-green-400", active: "bg-green-500 text-white" },
+  indigo: { idle: "bg-indigo-500/15 text-indigo-400", active: "bg-indigo-500 text-white" },
+  blue: { idle: "bg-blue-500/15 text-blue-400", active: "bg-blue-500 text-white" },
+  fuchsia: { idle: "bg-fuchsia-500/15 text-fuchsia-400", active: "bg-fuchsia-500 text-white" },
+  orange: { idle: "bg-orange-500/15 text-orange-400", active: "bg-orange-500 text-white" },
+  pink: { idle: "bg-pink-500/15 text-pink-400", active: "bg-pink-500 text-white" },
+  yellow: { idle: "bg-yellow-500/15 text-yellow-400", active: "bg-yellow-500 text-yellow-950" },
+  teal: { idle: "bg-teal-500/15 text-teal-400", active: "bg-teal-500 text-white" },
+  slate: { idle: "bg-slate-500/15 text-slate-400", active: "bg-slate-500 text-white" },
+}
+
+function NavChip({ tone, active, children }: { tone: string; active?: boolean; children: ReactNode }) {
+  const c = CHIP[tone] ?? CHIP.slate
+  return (
+    <span
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition ${
+        active ? c.active + " shadow-sm" : c.idle
+      }`}
+    >
+      {children}
+    </span>
+  )
+}
 
 const GROUP_LABEL_KEYS: Record<string, string> = {
   money: "nav.groupMoney",
@@ -233,18 +269,20 @@ export default function Sidebar() {
           setGsOpen(true)
         }}
         data-tour="nav-getting-started"
-        className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[15px] font-medium text-emphasis transition hover:bg-white/5 hover:text-primary"
+        className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-[15px] font-medium text-emphasis transition hover:bg-white/5 hover:text-primary"
       >
-        <Sparkles size={20} className="text-muted" />
+        <NavChip tone="amber">
+          <Sparkles size={17} />
+        </NavChip>
         {t("nav.gettingStarted")}
       </button>
 
-      {LINKS.map(({ href, labelKey, Icon, group }) => {
+      {LINKS.map(({ href, labelKey, Icon, tone, group }) => {
         const active = isActive(href)
         return (
           <Fragment key={href}>
             {group && (
-              <div className="mt-3 mb-1 px-3 text-[11px] font-semibold uppercase tracking-wide text-muted first:mt-0">
+              <div className="mt-3 mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-muted first:mt-0">
                 {t(GROUP_LABEL_KEYS[group])}
               </div>
             )}
@@ -253,13 +291,15 @@ export default function Sidebar() {
               onClick={onNavigate}
               data-tour={"nav-" + href.replace(/\//g, "")}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] transition ${
+              className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-[15px] transition ${
                 active
                   ? "bg-brand-light text-brand font-[600]"
                   : "font-medium text-emphasis hover:bg-white/5 hover:text-primary"
               }`}
             >
-              <Icon size={20} className={active ? "text-brand" : "text-muted"} />
+              <NavChip tone={tone} active={active}>
+                <Icon size={17} />
+              </NavChip>
               {t(labelKey)}
             </Link>
           </Fragment>
@@ -271,16 +311,15 @@ export default function Sidebar() {
           href="/admin"
           onClick={onNavigate}
           aria-current={isActive("/admin") ? "page" : undefined}
-          className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] transition ${
+          className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-[15px] transition ${
             isActive("/admin")
               ? "bg-brand-light text-brand font-[600]"
               : "font-medium text-emphasis hover:bg-white/5 hover:text-primary"
           }`}
         >
-          <ShieldCheck
-            size={20}
-            className={isActive("/admin") ? "text-brand" : "text-muted"}
-          />
+          <NavChip tone="emerald" active={isActive("/admin")}>
+            <ShieldCheck size={17} />
+          </NavChip>
           {t("nav.admin")}
         </Link>
       )}
@@ -294,9 +333,11 @@ export default function Sidebar() {
       <button
         onClick={() => openFeedback(onNavigate)}
         data-tour="nav-feedback"
-        className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[15px] font-medium text-emphasis transition hover:bg-white/5 hover:text-primary"
+        className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-[15px] font-medium text-emphasis transition hover:bg-white/5 hover:text-primary"
       >
-        <MessageSquarePlus size={20} className="text-muted" />
+        <NavChip tone="slate">
+          <MessageSquarePlus size={17} />
+        </NavChip>
         {t("nav.feedback")}
       </button>
     </nav>

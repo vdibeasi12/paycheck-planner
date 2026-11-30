@@ -131,15 +131,36 @@ export default function PaycheckSnapshotCard({
       </div>
 
       {/* What is left. */}
-      <div className="border-t border-subtle/60 bg-surface-alt/50 px-5 py-5 sm:px-6">
-        <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted">
-          <Wallet size={14} className="text-emerald-400" /> Safe to spend
+      {/* Nov 29 2026 (Vince: more color, both themes): when the answer is
+          good news the panel itself turns green -- the one number people
+          open the app for reads as a banner, not as another line of text.
+          A shortfall keeps the neutral panel with red figures. */}
+      <div
+        className={
+          positive
+            ? "bg-gradient-to-br from-emerald-500 to-teal-600 px-5 py-5 text-white sm:px-6"
+            : "border-t border-subtle/60 bg-surface-alt/50 px-5 py-5 sm:px-6"
+        }
+      >
+        <p
+          className={`flex items-center gap-2 text-xs font-semibold uppercase tracking-wide ${
+            positive ? "text-emerald-50" : "text-muted"
+          }`}
+        >
+          <span
+            className={`flex h-6 w-6 items-center justify-center rounded-md ${
+              positive ? "bg-white/20 text-white" : "bg-red-500/15 text-red-400"
+            }`}
+          >
+            <Wallet size={14} />
+          </span>
+          Safe to spend
         </p>
-        <p className={`mt-1 text-4xl font-bold tabular-nums sm:text-5xl ${positive ? "text-emerald-400" : "text-red-400"}`}>
+        <p className={`mt-1 text-4xl font-bold tabular-nums sm:text-5xl ${positive ? "text-white" : "text-red-400"}`}>
           {formatMoney(positive ? safe : Math.abs(safe))}
         </p>
         {positive ? (
-          <p className="mt-1.5 text-sm text-secondary">
+          <p className="mt-1.5 text-sm text-emerald-50">
             Spend up to this and everything still clears
             {snapshot.lowestDate ? <> -- your tightest day is {longDate(snapshot.lowestDate)}</> : null}.
           </p>
