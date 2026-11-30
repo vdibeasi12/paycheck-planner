@@ -274,9 +274,9 @@ export default async function RootLayout({
                     centered, actions right (see AppNav) -- aligned to the
                     same 1280px column as the page content. Theme, language
                     and currency now sit in AppNav's one settings icon. */}
-                <div className="mx-auto grid h-16 w-full max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-3 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr]">
+                <div className="mx-auto grid h-16 w-full max-w-7xl grid-cols-[auto_1fr_auto] items-center gap-3 px-4 sm:h-[76px] sm:px-6 lg:grid-cols-[1fr_auto_1fr]">
                   <Link href="/" className="flex items-center justify-self-start hover:opacity-80 transition">
-                    <Logo size="sm" />
+                    <Logo size="md" />
                   </Link>
                   <AppNav loggedIn={false} />
                 </div>

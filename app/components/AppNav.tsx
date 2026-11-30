@@ -45,19 +45,21 @@ export default function AppNav({ loggedIn }: { loggedIn: boolean }) {
   // and organized"). The bar is a three-column grid set up in app/layout.tsx:
   // logo on the left, the five tabs centered, and on the right one settings
   // icon (theme/language/currency, which used to be three inline controls
-  // crowding the tabs), "Log in" and the "Get started" button. Below lg
+  // crowding the tabs), "Log in" and the "Get started" button. Sized like
+  // the SeatReaper bar (Vince, same day: "not so small"): 76px tall from sm
+  // up, 15px semibold tabs, the md logo. Below lg
   // (1024px) the tabs move into a menu panel. Login stays visible and
   // unwrapped at every width (the Sep 12 2026 phone overflow fix).
   if (!loggedIn) {
     return (
       <>
-        <nav className="hidden lg:flex items-center justify-self-center gap-1" aria-label="Main">
+        <nav className="hidden lg:flex items-center justify-self-center gap-1 xl:gap-2" aria-label="Main">
           {PUBLIC_LINKS.map((l) => (
             <Link
               key={l.href}
               href={l.href}
               aria-current={isActive(l.href) ? "page" : undefined}
-              className={`rounded-lg px-3 py-2 text-sm font-medium transition whitespace-nowrap ${
+              className={`rounded-lg px-3.5 py-2 text-[15px] font-semibold transition whitespace-nowrap ${
                 isActive(l.href)
                   ? "text-primary bg-white/[0.07]"
                   : "text-secondary hover:text-primary hover:bg-white/[0.06]"
@@ -72,13 +74,13 @@ export default function AppNav({ loggedIn }: { loggedIn: boolean }) {
           <DisplaySettingsMenu compact />
           <Link
             href="/login"
-            className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold text-primary transition hover:bg-white/[0.06]"
+            className="whitespace-nowrap rounded-lg px-3 py-2 text-[15px] font-semibold text-primary transition hover:bg-white/[0.06]"
           >
             Log in
           </Link>
           <Link
             href="/signup"
-            className="hidden sm:inline-flex whitespace-nowrap rounded-lg bg-green-500 px-4 py-2 text-sm font-semibold text-black transition hover:bg-green-600"
+            className="hidden sm:inline-flex whitespace-nowrap rounded-xl bg-green-500 px-5 py-2.5 text-[15px] font-bold text-black shadow-[0_6px_20px_rgba(34,197,94,0.25)] transition hover:bg-green-600"
           >
             Get started
           </Link>
