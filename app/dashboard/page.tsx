@@ -31,6 +31,7 @@ import PaywallCard from "@/app/components/PaywallCard"
 import { canUseCharts as planCanUseCharts, canUseSnowball as planCanUseSnowball, canUseAI as planCanUseAI } from "@/lib/permissions"
 import DashboardCharts from "@/app/components/DashboardCharts"
 import AIInsightPanel from "@/app/components/AIInsightPanel"
+import WhatsNewBanner from "@/app/components/WhatsNewBanner"
 import { maybeSendWelcomeEmail } from "@/lib/sendWelcomeEmail"
 import { monthlyFactor } from "@/lib/monthlyFactor"
 import { findBillDebtOverlaps } from "@/lib/billDebtOverlap"
@@ -407,6 +408,10 @@ export default async function DashboardPage() {
           Plan: <span className="text-secondary">{planName}</span>
         </p>
       </div>
+
+      {/* Nov 30 2026: one-time announcement of the newest release
+          (lib/whatsNew.ts); dismissible, and gone until the next one. */}
+      <WhatsNewBanner />
 
       {/* Warnings stay ABOVE the snapshot even though they interrupt it. A
           duplicated bill or an unresolved surplus changes what the number

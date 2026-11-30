@@ -40,6 +40,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
             &copy; {new Date().getFullYear()} Paycheck Planner. Planning tools, not financial advice.
           </p>
           <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <Link href="/whats-new" className="hover:text-primary">What&apos;s new</Link>
             <Link href="/support" className="hover:text-primary">Help</Link>
             <Link href="/privacy" className="hover:text-primary">Privacy</Link>
             <Link href="/terms" className="hover:text-primary">Terms</Link>
@@ -122,6 +123,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
                 <p><Link href="/features" className="hover:text-white transition">Features</Link></p>
                 <p><Link href="/pricing" className="hover:text-white transition">Pricing</Link></p>
                 <p><Link href="/ai-chat" className="hover:text-white transition">AI Chat</Link></p>
+                <p><Link href="/whats-new" className="hover:text-white transition">What&apos;s New</Link></p>
                 <p><Link href="/calculators" className="hover:text-white transition">Calculators</Link></p>
               </div>
             </div>
