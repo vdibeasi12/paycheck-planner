@@ -18,6 +18,7 @@
 // the whole failure mode this app keeps hitting is two places computing
 // almost-the-same figure and quietly disagreeing.
 
+import Link from "next/link"
 import { Wallet, CreditCard } from "lucide-react"
 import { useFormatCurrency } from "@/lib/i18n/formatCurrency"
 import type { SafeToSpendResult } from "@/lib/safeToSpend"
@@ -43,6 +44,13 @@ export default function SimpleSafeToSpendCard({
       <div className="rounded-2xl border border-default bg-surface p-6 shadow-lg">
         {accountName && <p className="text-sm font-medium text-muted">{accountName}</p>}
         <p className="mt-2 text-muted">Add your income and a pay date to see what&apos;s safe to spend.</p>
+        {/* Nov 29 2026: this was a dead end with no way forward. */}
+        <Link
+          href={result.hasIncome ? "/income" : "/welcome"}
+          className="mt-4 inline-flex items-center rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black transition hover:bg-emerald-400"
+        >
+          {result.hasIncome ? "Add your next pay date" : "Set up in 2 minutes"}
+        </Link>
       </div>
     )
   }

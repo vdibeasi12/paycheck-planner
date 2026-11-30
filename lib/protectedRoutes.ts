@@ -27,6 +27,7 @@ export const PROTECTED_ROUTES = [
   "/achievements",
   "/account",
   "/insights",
+  "/welcome",
   "/mfa",
 ] as const
 

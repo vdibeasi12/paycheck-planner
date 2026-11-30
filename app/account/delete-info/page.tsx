@@ -1,4 +1,13 @@
 import Link from "next/link";
+import type { Metadata } from "next";
+
+// Nov 29 2026: own title so it does not inherit "Account" from
+// app/account/layout.tsx. This page is public (Google Play links to it).
+export const metadata: Metadata = {
+  title: "Delete Your Data - Paycheck Planner",
+  description:
+    "How to delete your Paycheck Planner account and all of your data, from inside the app or by emailing us.",
+}
 
 export default function DeleteAccountInfoPage() {
   return (

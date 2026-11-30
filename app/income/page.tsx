@@ -77,7 +77,10 @@ export default function IncomePage() {
   const [items, setItems] = useState<Income[]>([])
   const [source, setSource] = useState('')
   const [amount, setAmount] = useState('')
-  const [frequency, setFrequency] = useState('monthly')
+  // Every 2 weeks by default (Nov 29 2026): it is how most people living
+  // paycheck to paycheck are paid. The edit form still starts from each
+  // row's own frequency.
+  const [frequency, setFrequency] = useState('biweekly')
   const [nextPayDate, setNextPayDate] = useState('')
   const [isTransfer, setIsTransfer] = useState(false)
   const [depositAccountId, setDepositAccountId] = useState('')
@@ -206,7 +209,7 @@ export default function IncomePage() {
       if (error) throw error
       setSource('')
       setAmount('')
-      setFrequency('monthly')
+      setFrequency('biweekly')
       setNextPayDate('')
       setIsTransfer(false)
       setDepositAccountId('')

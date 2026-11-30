@@ -295,7 +295,7 @@ export default async function RootLayout({
               {children}
             </main>
 
-            <Footer />
+            <Footer compact={showAppChrome} />
           </div>
 
           {showAppChrome && <FloatingChat />}

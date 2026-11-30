@@ -3,6 +3,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { supabase } from "@/lib/supabase/client";
 import { formatCurrency } from "@/lib/i18n/formatCurrency";
+import { computeNetWorth } from "@/lib/netWorth";
 
 async function logoDataUrl(): Promise<string | null> {
   try {
@@ -44,11 +45,12 @@ export async function generateSummaryPdf(
   doc.text(`Generated ${new Date().toLocaleString()}`, 14, 47);
 
   // Pull data
-  const [debtsRes, goalsRes, billsRes, assetsRes] = await Promise.all([
+  const [debtsRes, goalsRes, billsRes, assetsRes, cashRes] = await Promise.all([
     supabase.from("debts").select("name, balance, interest_rate, minimum_payment, status"),
     supabase.from("financial_goals").select("title, target_amount, current_amount, status"),
     supabase.from("bills").select("name, amount, category, status"),
     supabase.from("assets").select("name, asset_type, value"),
+    supabase.from("cash_accounts").select("balance"),
   ]);
 
   const debts = debtsRes.data || [];
@@ -57,8 +59,12 @@ export async function generateSummaryPdf(
   const assets = assetsRes.data || [];
 
   const totalDebt = debts.reduce((s, d) => s + Number(d.balance || 0), 0);
-  const totalAssets = assets.reduce((s, a) => s + Number(a.value || 0), 0);
-  const netWorth = totalAssets - totalDebt;
+  // Same net worth rule as the dashboard (lib/netWorth.ts), Nov 29 2026.
+  const { totalAssets, netWorth } = computeNetWorth({
+    cashBalances: (cashRes.data || []).map((c) => c.balance),
+    syncedAssetValues: assets.map((a) => a.value),
+    totalDebt,
+  });
 
   // Net worth summary band
   autoTable(doc, {

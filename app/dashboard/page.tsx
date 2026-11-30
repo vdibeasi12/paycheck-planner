@@ -40,6 +40,8 @@ import DataLoadError from "@/app/components/DataLoadError"
 import { newLoadTracker, rowsOrFail, didAnyLoadFail } from "@/lib/dataLoad"
 import PaycheckSnapshotCard from "@/app/components/PaycheckSnapshotCard"
 import { buildPaycheckSnapshot } from "@/lib/paycheckSnapshot"
+import { computeNetWorth } from "@/lib/netWorth"
+import { TIERS } from "@/lib/plans"
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -198,6 +200,27 @@ export default async function DashboardPage() {
     )
   }
   const checkingRows = cashRows.filter((r) => r.kind === "checking")
+
+  // Net worth (Nov 29 2026): was netWorth={-totalDebt}, which ignored every
+  // dollar the user owns and showed "-$0.00" on a new account. Same rule as
+  // the PDF summary -- see lib/netWorth.ts. Bank-synced balances are a
+  // best-effort extra: a failed read just means they are not counted.
+  const { data: syncedAssetRows } = await supabase
+    .from("assets")
+    .select("value")
+    .eq("user_id", user.id)
+  const netWorth = computeNetWorth({
+    cashBalances: cashRows.map((r) => r.balance),
+    syncedAssetValues: (Array.isArray(syncedAssetRows) ? syncedAssetRows : []).map((a) => a.value),
+    totalDebt,
+  })
+
+  // First-run (Nov 29 2026): nothing entered yet means every card below is
+  // $0 or a "add something" message. Lead with one clear next step instead.
+  const needsSetup = income.length === 0 && bills.length === 0 && cashRows.length === 0
+  // Show the plan's customer-facing name ("Autopilot"), not its internal id
+  // ("connected").
+  const planName = TIERS.find((t) => t.id === plan)?.name ?? plan
   // Sep 11 2026, Vince: "stop counting the savings in Chime, that is for
   // emergency money only... it's not to be used to pay bills or debt."
   // Anything linked to a savings account is kept out of every spendable
@@ -378,7 +401,7 @@ export default async function DashboardPage() {
       <div data-tour="dash-title" className="flex items-baseline justify-between gap-3">
         <h1 className="text-2xl font-bold">Dashboard</h1>
         <p className="text-sm text-muted">
-          Plan: <span className="capitalize text-secondary">{plan}</span>
+          Plan: <span className="text-secondary">{planName}</span>
         </p>
       </div>
 
@@ -387,6 +410,21 @@ export default async function DashboardPage() {
           below means, and quieting a money warning for the sake of a calm
           first screen would be the wrong trade. Both are conditional and
           neither is on screen most days. */}
+      {needsSetup && (
+        <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-6 shadow-lg">
+          <h2 className="text-xl font-bold text-primary">Get your Safe to Spend number in 2 minutes</h2>
+          <p className="mt-2 max-w-2xl text-secondary">
+            Tell us about your paycheck, your checking balance and your main bills. We will show you exactly how
+            much you can spend before your next payday without coming up short.
+          </p>
+          <Link
+            href="/welcome"
+            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-5 py-2.5 font-semibold text-black transition hover:bg-emerald-400"
+          >
+            Start setup <ArrowRight size={16} />
+          </Link>
+        </div>
+      )}
       <BillDebtOverlapWarning overlaps={billDebtOverlaps} />
       {pendingSurplus && (
         <PaycheckSurplusPrompt
@@ -466,7 +504,7 @@ export default async function DashboardPage() {
           a split household, once split is active. */}
       {!accountSplit.isSplit && <WhatIfSpend result={safeToSpendResult} />}
       {!accountSplit.isSplit && paycheckTalk && <PaycheckTalkCard narrative={paycheckTalk} />}
-      <SummaryCards netWorth={-totalDebt} totalDebt={totalDebt} monthlyPayments={monthlyPayments} percentPaid={percentPaid} />
+      <SummaryCards netWorth={netWorth.netWorth} totalDebt={totalDebt} monthlyPayments={monthlyPayments} percentPaid={percentPaid} />
       <DebtList debts={debts} />
 
       {/* Real, usage-tied upgrade prompt (Aug 29 2026): PaywallCard already

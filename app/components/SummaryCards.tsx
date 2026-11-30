@@ -23,7 +23,7 @@ export default function SummaryCards({
       <Card
         label="Net Worth"
         value={formatMoney(netWorth)}
-        hint="Everything you own minus everything you owe. Until you track assets, this mirrors your total debt as a negative number."
+        hint="The checking and savings balances you have entered (or your linked bank balances, if you have not entered any) minus everything you owe."
       />
 
       <Card

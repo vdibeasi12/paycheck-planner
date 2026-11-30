@@ -8,7 +8,11 @@ import { isNativeApp } from '@/lib/platform'
 
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
-export default function Footer() {
+// `compact` (Nov 29 2026): inside the logged-in app the full marketing footer
+// -- legal paragraphs, the app-download promo and six link columns -- sat
+// under every screen, including the dashboard. The app gets one slim line
+// with the links people actually need there; public pages keep the full one.
+export default function Footer({ compact = false }: { compact?: boolean }) {
   // The homepage has its own full "Your Financial Plan. In Your Pocket."
   // section with a phone mockup right above the footer -- per Vince's Aug
   // 23 2026 feedback, having this same Google Play pitch repeated again
@@ -27,6 +31,25 @@ export default function Footer() {
   useIsoLayoutEffect(() => {
     setInNativeApp(isNativeApp())
   }, [])
+
+  if (compact) {
+    return (
+      <footer className="border-t border-default px-6 py-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-xs text-muted sm:flex-row">
+          <p>
+            &copy; {new Date().getFullYear()} Paycheck Planner. Planning tools, not financial advice.
+          </p>
+          <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <Link href="/support" className="hover:text-primary">Help</Link>
+            <Link href="/privacy" className="hover:text-primary">Privacy</Link>
+            <Link href="/terms" className="hover:text-primary">Terms</Link>
+            <Link href="/disclaimer" className="hover:text-primary">Disclaimer</Link>
+            <Link href="/account/delete-info" className="hover:text-primary">Delete my data</Link>
+          </nav>
+        </div>
+      </footer>
+    )
+  }
 
   return (
     <footer className="border-t border-gray-800 bg-[#020617]">

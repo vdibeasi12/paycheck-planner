@@ -125,6 +125,13 @@ export default function PaycheckCountdown({
           <h2 className="text-sm font-medium uppercase tracking-wide text-muted">Safe to spend</h2>
         </div>
         <p className="mt-2 text-muted">Add your income to see how much is safe to spend this month.</p>
+        {/* Nov 29 2026: this was a dead end with no way forward. */}
+        <Link
+          href="/welcome"
+          className="mt-4 inline-flex items-center rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-black transition hover:bg-emerald-400"
+        >
+          Set up in 2 minutes
+        </Link>
       </div>
     )
   }

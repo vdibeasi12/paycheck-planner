@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import {
   Menu,
   X,
@@ -92,6 +92,7 @@ const GROUP_LABEL_KEYS: Record<string, string> = {
 
 export default function Sidebar() {
   const pathname = usePathname()
+  const router = useRouter()
   const { t } = useLocale()
   const [open, setOpen] = useState(false)
   const [gsOpen, setGsOpen] = useState(false)
@@ -128,9 +129,41 @@ export default function Sidebar() {
       if (!active) return
       if (prof?.is_admin) setIsAdmin(true)
       // First-run: open the tier-aware checklist for users who haven't finished setup.
+      // Nov 29 2026: a brand-new user with no paycheck entered goes to the
+      // guided setup (/welcome) first instead -- once per browser session,
+      // so "Skip setup for now" is respected. The checklist opens on a
+      // later visit as before. Never on /welcome itself.
       if (prof?.onboarded === false) {
-        setGsFirstRun(true)
-        setGsOpen(true)
+        const onWelcome = window.location.pathname.startsWith("/welcome")
+        let sentToSetup = false
+        if (!onWelcome) {
+          let alreadySent = false
+          try {
+            alreadySent = window.sessionStorage.getItem("pp_welcome_shown") === "1"
+          } catch {
+            alreadySent = true
+          }
+          if (!alreadySent) {
+            const { count, error: incomeErr } = await supabase
+              .from("income")
+              .select("id", { count: "exact", head: true })
+              .eq("user_id", user.id)
+            if (!active) return
+            if (!incomeErr && count === 0) {
+              try {
+                window.sessionStorage.setItem("pp_welcome_shown", "1")
+              } catch {
+                // ignore -- worst case setup is offered again this session
+              }
+              sentToSetup = true
+              router.push("/welcome")
+            }
+          }
+        }
+        if (!onWelcome && !sentToSetup) {
+          setGsFirstRun(true)
+          setGsOpen(true)
+        }
       }
 
       // Non-blocking login reminder for existing users who skipped MFA setup.
@@ -321,7 +354,14 @@ export default function Sidebar() {
           manage their payment plan, so it lives somewhere always visible at
           the top of the screen rather than requiring a scroll down the
           sidebar's nav list. */}
-      <div className="fixed top-4 right-4 z-50 hidden items-center gap-2 md:flex">
+      {/* Nov 29 2026: this used to be four separate floating buttons
+          (fixed top-4 right-4) with nothing behind them, so on scroll they
+          sat on top of page content -- on /pricing they covered the
+          Autopilot button. Now it is a full-width bar with its own
+          background: still always visible, but content scrolls under it
+          instead of colliding with it. Height stays inside the md:pt-20
+          clearance app/layout.tsx already gives every logged-in page. */}
+      <div className="fixed left-64 right-0 top-0 z-30 hidden h-[72px] items-center justify-end gap-2 border-b border-default bg-canvas/90 px-4 backdrop-blur md:flex">
         <div className="rounded-lg border border-default bg-surface/95 px-2.5 py-2 shadow-lg backdrop-blur">
           <ThemeToggle inline />
         </div>
