@@ -11,7 +11,9 @@ import { COMPARISONS } from "@/lib/comparisons"
 // point crawlers at content worth ranking, not just "everything reachable."
 export default function sitemap(): MetadataRoute.Sitemap {
   const base = "https://paycheckplanner.ai"
-  const now = new Date()
+  // Fixed date, not new Date(): a lastmod that changes on every deploy is one
+  // Google learns to ignore. Bump this when public page content changes.
+  const now = new Date("2026-11-29T00:00:00Z")
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: `${base}/`, lastModified: now, changeFrequency: "weekly", priority: 1.0 },

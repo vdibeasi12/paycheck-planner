@@ -11,6 +11,7 @@ export default function StructuredData() {
         legalName: "DiBeasi Global Investments LLC",
         url: "https://paycheckplanner.ai",
         logo: "https://paycheckplanner.ai/logo.png",
+        sameAs: ["https://play.google.com/store/apps/details?id=com.dibeasi.paycheckplanner"],
       },
       {
         "@type": "WebSite",
@@ -23,10 +24,10 @@ export default function StructuredData() {
         "@type": "SoftwareApplication",
         name: "Paycheck Planner",
         applicationCategory: "FinanceApplication",
-        operatingSystem: "Web, iOS, Android",
+        operatingSystem: "Web, Android",
         url: "https://paycheckplanner.ai",
         description:
-          "Free AI-powered financial planning tools to eliminate debt, track bills, and achieve financial freedom. Compare debt payoff strategies and get personalized recommendations.",
+          "Plan every paycheck: map bills to each payday, see what is safe to spend, and get a real debt-free date. Free to start on the web and Android.",
         offers: {
           "@type": "Offer",
           price: "0",

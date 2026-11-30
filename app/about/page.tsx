@@ -1,3 +1,12 @@
+import type { Metadata } from "next"
+
+// Own title/description (Nov 29 2026): without these this page inherited the homepage title, one of 7 pages sharing it in Search Console.
+export const metadata: Metadata = {
+  title: "About Paycheck Planner - Who Builds It and Why",
+  description:
+    "Paycheck Planner is built by DiBeasi Global Investments LLC in Illinois to help people plan bills, spending and debt payoff around each payday.",
+}
+
 export default function AboutPage() {
   return (
     <div className="min-h-screen bg-[#020617] text-white py-12">

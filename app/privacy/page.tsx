@@ -1,3 +1,12 @@
+import type { Metadata } from "next"
+
+// Own title/description (Nov 29 2026): without these this page inherited the homepage title, one of 7 pages sharing it in Search Console.
+export const metadata: Metadata = {
+  title: "Privacy Policy - Paycheck Planner",
+  description:
+    "How Paycheck Planner (DiBeasi Global Investments LLC) collects, uses, protects and shares your data, and how to disconnect accounts or delete your data.",
+}
+
 export default function PrivacyPage() {
   return (
     <div className="min-h-screen bg-[#020617] text-white py-12">

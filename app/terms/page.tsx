@@ -1,3 +1,12 @@
+import type { Metadata } from "next"
+
+// Own title/description (Nov 29 2026): without these this page inherited the homepage title, one of 7 pages sharing it in Search Console.
+export const metadata: Metadata = {
+  title: "Terms of Service - Paycheck Planner",
+  description:
+    "The terms that govern your use of Paycheck Planner, including accounts, subscriptions and billing, acceptable use, and limits of liability.",
+}
+
 export default function TermsPage() {
   return (
     <div className="min-h-screen bg-[#020617] text-white py-12">

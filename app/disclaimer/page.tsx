@@ -1,3 +1,12 @@
+import type { Metadata } from "next"
+
+// Own title/description (Nov 29 2026): without these this page inherited the homepage title, one of 7 pages sharing it in Search Console.
+export const metadata: Metadata = {
+  title: "Disclaimer - Paycheck Planner",
+  description:
+    "Paycheck Planner provides budgeting and debt payoff tools for planning and education. It is not financial, tax, investment or legal advice.",
+}
+
 import PageWrapper from '../components/PageWrapper'
 
 export default function DisclaimerPage() {

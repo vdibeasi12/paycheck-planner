@@ -1,21 +1,17 @@
-# Allow all robots to crawl Paycheck Planner
+# Paycheck Planner robots.txt
+#
+# Keep every rule in ONE group. Google (and Bing) obey only the most specific
+# group that names them, so the old separate "User-agent: Googlebot / Allow: /"
+# group made Googlebot ignore every Disallow line in the "*" group.
+#
+# /api/ is deliberately NOT disallowed: the University course and lesson pages
+# load content from /api in the browser, and blocking it would stop Google
+# from rendering those pages fully. Crawl-delay is gone too -- Google ignores
+# it and it only slowed Bing down.
 User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /dashboard/
-Disallow: /api/
 Disallow: /auth/
 
-# Specific search engines
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-# Sitemaps
 Sitemap: https://paycheckplanner.ai/sitemap.xml
-
-# Crawl delay for other bots
-User-agent: *
-Crawl-delay: 1
