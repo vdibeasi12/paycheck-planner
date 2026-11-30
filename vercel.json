@@ -33,6 +33,10 @@
                       "schedule":  "0 10 * * *"
                   },
                   {
+                      "path":  "/api/cron/paycheck-risk",
+                      "schedule":  "30 11 * * *"
+                  },
+                  {
                       "path":  "/api/cron/debt-reminder",
                       "schedule":  "0 18 * * *"
                   },

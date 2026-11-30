@@ -6,6 +6,7 @@ import { occurrencesInMonth, type Frequency } from "@/lib/schedule"
 import { sendPushToUser } from "@/lib/push"
 import { reminderUnsubLinks } from "@/lib/emailFooter"
 import { CRON_MAX_RESULT_ROWS, fetchAllRows, forEachWithBudget } from "@/lib/cronBatch"
+import { loadPlanInputs, buildPaydayBrief, shortDateLabel, type PaydayBrief } from "@/lib/paydayBrief"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -39,6 +40,44 @@ function escapeHtml(s: any): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
+}
+
+function dollars(n: number): string {
+  return "$" + Math.round(n).toLocaleString("en-US")
+}
+
+// One line for the push notification. "Projected", because it is worked out
+// from what the user entered, not read from a bank.
+function briefPushLine(b: PaydayBrief): string {
+  const next = shortDateLabel(b.nextPaycheckISO)
+  if (b.shortfall) {
+    return "Projected to come up " + dollars(b.shortBy) + " short before " + next + ". Open Safe to Spend to see what's due."
+  }
+  return dollars(b.dueBeforeNext) + " due before " + next + ", about " + dollars(b.safeToSpend) + " projected safe to spend."
+}
+
+function briefHtml(b: PaydayBrief | null, money: (n: number) => string): string {
+  if (!b) return ""
+  const next = shortDateLabel(b.nextPaycheckISO)
+  const row = (label: string, value: string, color = "#e5e7eb") =>
+    '<tr><td style="padding:6px 12px;border-bottom:1px solid #1f2937;">' +
+    label +
+    '</td><td style="padding:6px 12px;border-bottom:1px solid #1f2937;text-align:right;color:' +
+    color +
+    ';">' +
+    value +
+    "</td></tr>"
+  const last = b.shortfall
+    ? row("Projected to come up short by", money(b.shortBy), "#f87171")
+    : row("Projected Safe to Spend after payday" + (b.isSplit ? " (tightest account)" : ""), money(b.safeToSpend), "#34d399")
+  return (
+    '<p style="margin-top:20px;">What this paycheck has to cover:</p>' +
+    '<table style="border-collapse:collapse;width:100%;max-width:420px;"><tbody>' +
+    row("Bills and debt payments due before " + escapeHtml(next), money(b.dueBeforeNext)) +
+    last +
+    "</tbody></table>" +
+    '<p style="margin-top:8px;font-size:12px;color:#9ca3af;">Projected from the bills, debts and balances you entered in Paycheck Planner.</p>'
+  )
 }
 
 export async function GET(req: Request) {
@@ -112,6 +151,19 @@ export async function GET(req: Request) {
 
     const dayWord = daysBefore === 1 ? "tomorrow" : "in " + daysBefore + " days"
 
+    // Nov 30 2026 (Phase 3): what this paycheck has to cover before the next
+    // one, and what is projected safe to spend once it lands -- the same
+    // numbers the Safe to Spend page will show that day (lib/paydayBrief.ts).
+    // Best effort: if the plan can't be loaded or projected, the reminder
+    // goes out exactly as before, just without these lines.
+    let brief: PaydayBrief | null = null
+    try {
+      const inputs = await loadPlanInputs(db, pref.user_id)
+      if (inputs) brief = buildPaydayBrief(inputs, new Date(target.getFullYear(), target.getMonth(), target.getDate()))
+    } catch (e) {
+      console.error("payday-reminder: brief failed for", pref.user_id, e)
+    }
+
     let emailed = false
     if (from && pref.email_payday_reminder) {
       const { data: profile } = await db
@@ -157,9 +209,10 @@ export async function GET(req: Request) {
           '<table style="border-collapse:collapse;width:100%;max-width:420px;"><tbody>' +
           rows +
           "</tbody></table>" +
+          briefHtml(brief, (n: number) => formatCurrency(n, userCurrency, userLocale)) +
           '<p style="margin-top:20px;"><a style="color:#34d399;" href="' +
           APP_URL +
-          '/bills">Review what\'s due against this paycheck</a></p>' +
+          '/safe-to-spend">See what this paycheck covers</a></p>' +
           reminderUnsubLinks(unsubUrl, allUrl) +
           "</div>"
 
@@ -178,9 +231,13 @@ export async function GET(req: Request) {
     let pushed = false
     if (pref.push_payday_reminder) {
       const total = upcoming.reduce((sum: number, inc: any) => sum + (Number(inc.amount) || 0), 0)
+      const landing =
+        upcoming.length === 1
+          ? "$" + Math.round(total).toLocaleString("en-US") + " landing."
+          : upcoming.length + " paychecks landing, about $" + Math.round(total).toLocaleString("en-US") + " total."
       const result = await sendPushToUser(pref.user_id, {
         title: "Payday is " + dayWord,
-        body: "Give every dollar a job -- " + upcoming.length + " paycheck" + (upcoming.length === 1 ? "" : "s") + " landing, about $" + total.toFixed(2) + " total.",
+        body: brief ? landing + " " + briefPushLine(brief) : "Give every dollar a job -- " + landing,
       })
       pushed = result.sent > 0
       if (pushed) pushSent++

@@ -171,13 +171,13 @@ export default function NotificationPreferences({
             />
             <Toggle
               label="Payday reminders (email)"
-              desc="Get an email before your next paycheck lands."
+              desc="Get an email before your next paycheck lands, with what it has to cover and a heads-up 5 days ahead if it looks short."
               checked={prefs.email_payday_reminder}
               onChange={(v) => update("email_payday_reminder", v)}
             />
             <Toggle
               label="Payday reminders (push)"
-              desc="A push notification before your next paycheck lands."
+              desc="A push notification before your next paycheck lands, plus a heads-up 5 days ahead if it looks short."
               checked={prefs.push_payday_reminder}
               onChange={(v) => update("push_payday_reminder", v)}
             />
@@ -188,8 +188,8 @@ export default function NotificationPreferences({
               onChange={(v) => update("push_debt_reminder", v)}
             />
             <Toggle
-              label="Savings milestones (push)"
-              desc="A push notification when a savings goal crosses 25/50/75/90/100%."
+              label="Milestones (push)"
+              desc="A push notification when a savings goal crosses 25/50/75/90/100%, or when you pay a debt down by half or all the way off."
               checked={prefs.push_savings_milestone}
               onChange={(v) => update("push_savings_milestone", v)}
             />

@@ -4,8 +4,24 @@ import { createClient as createServiceClient } from "@supabase/supabase-js";
 import { earnedFromStats, BADGES, type Stats, type Badge } from "@/lib/achievements";
 import { resend } from "@/lib/email";
 import { badgeEarnedHtml, badgeEarnedSubject } from "@/lib/badgeEmail";
+import { sendPushToUser } from "@/lib/push";
 
 const badgeByKey = (k: string): Badge | undefined => BADGES.find((b) => b.key === k);
+
+const DEBT_MILESTONE_PUSH: Record<"debt_free" | "debt_slayer" | "halfway_there", { title: string; body: string }> = {
+  debt_free: {
+    title: "You're debt-free!",
+    body: "Every debt you tracked is paid off. Time to point that money at your goals.",
+  },
+  debt_slayer: {
+    title: "Debt paid off!",
+    body: "You knocked a debt all the way to zero. Its payment can now speed up the next one.",
+  },
+  halfway_there: {
+    title: "Halfway there",
+    body: "You've paid off half of one of your debts. Keep the momentum going.",
+  },
+};
 
 function serviceClient() {
   return createServiceClient(
@@ -102,10 +118,37 @@ export async function POST() {
   const existing = new Set((existingRows || []).map((r: any) => r.badge_key));
 
   const toInsert = earned.filter((k) => !existing.has(k));
+  let inserted: string[] = [];
   if (toInsert.length > 0) {
-    await supabase
+    const { data: insertedRows } = await supabase
       .from("achievements")
-      .insert(toInsert.map((badge_key) => ({ user_id: uid, badge_key })));
+      .insert(toInsert.map((badge_key) => ({ user_id: uid, badge_key })))
+      .select("badge_key");
+    inserted = (insertedRows || []).map((r: any) => String(r.badge_key));
+  }
+
+  // Debt payoff milestones as a push notification (Nov 30 2026, Phase 3 of
+  // the product audit). Rides on the existing milestone switch
+  // (notification_preferences.push_savings_milestone, now labeled
+  // "Milestones") -- Vince chose no new settings and no database change.
+  // Only badges THIS call actually inserted count, so a second tab racing
+  // this one never sends the same milestone twice. One push per call: the
+  // biggest milestone wins (debt-free beats a single debt paid off beats
+  // halfway). Best effort -- a push failure never affects the badge.
+  const debtMilestone = (["debt_free", "debt_slayer", "halfway_there"] as const).find((k) => inserted.includes(k));
+  if (debtMilestone) {
+    try {
+      const { data: pref } = await serviceClient()
+        .from("notification_preferences")
+        .select("push_savings_milestone")
+        .eq("user_id", uid)
+        .maybeSingle();
+      if (pref?.push_savings_milestone) {
+        await sendPushToUser(uid, DEBT_MILESTONE_PUSH[debtMilestone]);
+      }
+    } catch (e) {
+      console.error("debt milestone push failed:", debtMilestone, e);
+    }
   }
 
   // Badge-earned emails -- same "claim before send, roll back on failure"
