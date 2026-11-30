@@ -71,11 +71,38 @@ export default async function DashboardPage() {
   })()
   void bumpActivityStreak(supabase, user.id)
 
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .select("plan, onboarded, welcome_email_sent, is_admin")
-    .eq("id", user.id)
-    .maybeSingle()
+  // Speed (Nov 29 2026, Vince: "when I click on a tab in the side bar it
+  // takes a sec or two for the page to show"): these seven reads used to run
+  // one after another, each waiting on the last -- about two seconds even for
+  // an empty account. None depends on another, so they now go out together
+  // and the page waits for the slowest one instead of the sum of all seven.
+  // Each result is still checked exactly as before (rowsOrFail below).
+  const [profileRes, debtsRes, incomeRes, billsRes, goalsRes, cashRowsResult, assetsRes] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("plan, onboarded, welcome_email_sent, is_admin")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabase.from("debts").select("*").eq("user_id", user.id),
+    supabase
+      .from("income")
+      .select("amount, frequency, income_type, next_pay_date, cash_account_id")
+      .eq("user_id", user.id),
+    supabase
+      .from("bills")
+      .select("id, name, amount, frequency, due_date, paid_through, bimonthly_parity, cash_account_id")
+      .eq("user_id", user.id),
+    supabase
+      .from("financial_goals")
+      .select("id, title, target_amount, current_amount, deadline, status")
+      .eq("user_id", user.id),
+    supabase
+      .from("cash_accounts")
+      .select("id, kind, name, balance, balance_as_of")
+      .eq("user_id", user.id),
+    supabase.from("assets").select("value").eq("user_id", user.id),
+  ])
+  const { data: profile } = profileRes
 
   // One-time welcome email on the first real dashboard load (idempotent).
   if (profile && profile.welcome_email_sent === false) {
@@ -91,7 +118,7 @@ export default async function DashboardPage() {
   // because every headline number on this page is derived from these rows and
   // an empty obligation list inflates them.
   const load = newLoadTracker()
-  const debts = rowsOrFail(load, "debts", await supabase.from("debts").select("*").eq("user_id", user.id))
+  const debts = rowsOrFail(load, "debts", debtsRes)
   const totalDebt = debts.reduce((sum, d) => sum + (Number(d.balance) || 0), 0)
   const monthlyPayments = debts.reduce((sum, d) => sum + (Number(d.minimum_payment) || 0), 0)
 
@@ -123,28 +150,14 @@ export default async function DashboardPage() {
   const percentPaid =
     originalDebtTotal > 0 ? Math.max(0, Math.min(100, (paidDownTotal / originalDebtTotal) * 100)) : 0
 
-  const income = rowsOrFail(
-    load,
-    "income",
-    await supabase
-      .from("income")
-      .select("amount, frequency, income_type, next_pay_date, cash_account_id")
-      .eq("user_id", user.id)
-  )
+  const income = rowsOrFail(load, "income", incomeRes)
   // "transfer" rows are money moving between the user's own accounts (e.g. a
   // CSV-detected "Transfer from Chime Checking Account"), not real income.
   // lib/safeToSpend.ts applies this same exclusion internally, so it's not
   // re-filtered here -- the raw `income` array (with next_pay_date) is
   // passed straight into computeSafeToSpend below.
 
-  const bills = rowsOrFail(
-    load,
-    "bills",
-    await supabase
-      .from("bills")
-      .select("id, name, amount, frequency, due_date, paid_through, bimonthly_parity, cash_account_id")
-      .eq("user_id", user.id)
-  )
+  const bills = rowsOrFail(load, "bills", billsRes)
   const monthlyBills = bills.reduce(
     (sum, b) => sum + (Number(b.amount) || 0) * monthlyFactor(b.frequency),
     0
@@ -160,10 +173,7 @@ export default async function DashboardPage() {
   // id/title added (Aug 26 2026, Paycheck Surplus) so the surplus prompt's
   // goal picker doesn't need a second query -- every other read of `goals`
   // below only ever used the four original columns, so this is additive.
-  const { data: goalsData } = await supabase
-    .from("financial_goals")
-    .select("id, title, target_amount, current_amount, deadline, status")
-    .eq("user_id", user.id)
+  const { data: goalsData } = goalsRes
   const goals = Array.isArray(goalsData) ? goalsData : []
 
   // Paycheck-cycle Safe-to-Spend (lib/safeToSpend.ts) -- replaces the old
@@ -182,10 +192,6 @@ export default async function DashboardPage() {
   // already on file, so it doesn't go stale -- falling back to the original
   // projection when they haven't entered one yet.
   const todayISOForCash = toISODate(new Date())
-  const cashRowsResult = await supabase
-    .from("cash_accounts")
-    .select("id, kind, name, balance, balance_as_of")
-    .eq("user_id", user.id)
   const cashRows = rowsOrFail(load, "account balances", cashRowsResult) as CashAccountRow[]
 
   // Every dollar figure on this page comes from the rows above. If any of
@@ -205,10 +211,7 @@ export default async function DashboardPage() {
   // dollar the user owns and showed "-$0.00" on a new account. Same rule as
   // the PDF summary -- see lib/netWorth.ts. Bank-synced balances are a
   // best-effort extra: a failed read just means they are not counted.
-  const { data: syncedAssetRows } = await supabase
-    .from("assets")
-    .select("value")
-    .eq("user_id", user.id)
+  const { data: syncedAssetRows } = assetsRes
   const netWorth = computeNetWorth({
     cashBalances: cashRows.map((r) => r.balance),
     syncedAssetValues: (Array.isArray(syncedAssetRows) ? syncedAssetRows : []).map((a) => a.value),

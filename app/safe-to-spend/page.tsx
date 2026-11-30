@@ -56,41 +56,38 @@ export default async function SafeToSpendPage() {
   // Spend, which is the one direction this page must never be wrong in.
   const load = newLoadTracker()
 
-  const income = rowsOrFail(
-    load,
-    "income",
-    await supabase
+  // Nov 29 2026 (speed): the five reads below used to run one after another.
+  // None depends on another, so they go out together now; each result is
+  // still checked exactly as before.
+  const [incomeRes, billsRes, debtsRes, goalsRes, cashRes] = await Promise.all([
+    supabase
       .from("income")
       .select("amount, frequency, income_type, next_pay_date, cash_account_id")
-      .eq("user_id", user.id)
-  )
-
-  const bills = rowsOrFail(
-    load,
-    "bills",
-    await supabase
+      .eq("user_id", user.id),
+    supabase
       .from("bills")
       .select("id, name, amount, frequency, due_date, paid_through, bimonthly_parity, cash_account_id")
-      .eq("user_id", user.id)
-  )
+      .eq("user_id", user.id),
+    supabase.from("debts").select("*").eq("user_id", user.id),
+    supabase
+      .from("financial_goals")
+      .select("id, title, target_amount, current_amount, deadline, status")
+      .eq("user_id", user.id),
+    supabase
+      .from("cash_accounts")
+      .select("id, kind, name, balance, balance_as_of")
+      .eq("user_id", user.id),
+  ])
 
-  const debts = rowsOrFail(load, "debts", await supabase.from("debts").select("*").eq("user_id", user.id))
+  const income = rowsOrFail(load, "income", incomeRes)
+  const bills = rowsOrFail(load, "bills", billsRes)
+  const debts = rowsOrFail(load, "debts", debtsRes)
 
-  const { data: goalsData } = await supabase
-    .from("financial_goals")
-    .select("id, title, target_amount, current_amount, deadline, status")
-    .eq("user_id", user.id)
+  const { data: goalsData } = goalsRes
   const goals = Array.isArray(goalsData) ? goalsData : []
 
   const todayISO = toISODate(new Date())
-  const cashRows = rowsOrFail(
-    load,
-    "account balances",
-    await supabase
-      .from("cash_accounts")
-      .select("id, kind, name, balance, balance_as_of")
-      .eq("user_id", user.id)
-  ) as CashAccountRow[]
+  const cashRows = rowsOrFail(load, "account balances", cashRes) as CashAccountRow[]
 
   if (didAnyLoadFail(load)) {
     return (
