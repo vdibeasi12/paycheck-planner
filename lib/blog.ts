@@ -802,6 +802,93 @@ Pull up a calendar and count Fridays (or your actual pay day) per month for the 
 
 Paycheck Planner projects your actual weekly pay dates forward and flags which months are 4-paycheck and which are 5-paycheck automatically, so you know which months are the floor and which ones have real breathing room -- before they arrive.`,
   },
+  {
+    slug: "whats-new-paycheck-planner-december-2026",
+    title: "What's New in Paycheck Planner: December 2026 Update",
+    category: "Paychecks",
+    relatedCalculator: "paycheck",
+    excerpt:
+      "Your payday reminder now tells you what the paycheck has to cover, you get a heads-up five days before a paycheck comes up short, and a new Sunday summary puts your whole plan in one email.",
+    publishedAt: "2026-12-01",
+    content: `Paycheck Planner has always been built around one question: what does this paycheck have to cover before the next one arrives? This update pushes that answer out to you, so you don't have to open the app to find out something is about to go wrong. Here is everything that changed, and how to turn on the parts you want.
+
+## Your payday reminder now says what the paycheck covers
+
+The payday reminder used to tell you how much was landing. Now it tells you what that money has to do. The email and the push notification both show:
+
+- **What is due before your next paycheck** -- every bill and debt payment between this payday and the next one
+- **What is projected safe to spend** once the paycheck lands, after all of that is covered
+
+A typical push reads like this: "$2,450 landing. $985 due before Dec 18, about $1,465 projected safe to spend." If the paycheck can't cover everything due before the next one, the reminder says so, and by how much.
+
+The reminder arrives one day before payday by default. You can change that in your notification settings.
+
+## A heads-up five days before a paycheck comes up short
+
+This is the change we are most excited about. Five days before a paycheck that is projected to come up short -- where the bills and payments due before your next payday add up to more than you will have -- Paycheck Planner sends you a warning with:
+
+- how much is due before the next paycheck
+- how much you are projected to be short
+- a link straight to Paycheck Shield to see what that paycheck has to cover
+
+Five days is enough time to actually do something: move a due date, set money aside now, or skip an extra debt payment this cycle. Finding out after a payment bounces is not.
+
+If you split bills across more than one checking account, the warning looks at each account on its own, so extra room in one account can never hide a shortfall in another.
+
+## A weekly summary, every Sunday morning
+
+The "Weekly summary" switch in your notification settings now does exactly what it says. Every Sunday at 8:30 AM Central you get one email with:
+
+- **Safe to Spend** -- what you can spend before your next paycheck, and what is due before it
+- **Everything due in the next 7 days**, in date order, with the total
+- **Your Paycheck Shield score**, and the next paycheck to keep an eye on if one looks tight
+- **Your debts** -- total owed and monthly minimums, plus your projected debt-free date on the Accelerate and Autopilot plans
+- **Your savings goals** -- how much is saved toward each one
+
+The first one goes out Sunday, December 6.
+
+## Debt milestones you'll actually notice
+
+Paying down debt is slow, so the moments that matter should not slip by. You now get a push notification when you:
+
+- pay a debt down by **half**
+- pay a debt **all the way off**
+- become **completely debt-free**
+
+These come under the "Milestones (push)" switch, the same one that already covered your savings goal milestones.
+
+## A smarter AI Money Assistant
+
+On the Accelerate plan, the AI Money Assistant now sees more of your plan, and is more careful about how it talks about your numbers:
+
+- **"How safe is my plan?"** It answers from Paycheck Shield: your score, which surprises your paychecks could and could not absorb, and the next paycheck at risk.
+- **"Why did my numbers change?"** It answers from Plan Drift, naming the biggest change since your last payday.
+- **Entered vs. projected.** Every number it gives is labeled as either what you entered or what the app projects. It will never call a projection a confirmed bank balance.
+
+The AI Insight on your dashboard reads the same information now, too. Instead of only suggesting which debt to pay first, it leads with whatever matters most right now: a payment that will come up short before payday, then a paycheck at risk, then a change to your plan, and only then your debt strategy.
+
+## Plan Drift: more accurate
+
+Plan Drift compares the plan you started a pay period with against where it stands today. It was sometimes showing changes that never happened -- a quarterly bill or a bill you had already marked paid could look like "drift." It now compares the two using exactly the same information, so the only changes it reports are real ones.
+
+## See how it all works
+
+There is a new [How it works](/how-it-works) page that walks through the three steps to get set up, then runs one example household through the same calculations the app uses on your numbers -- where each paycheck goes, Safe to Spend, Paycheck Shield and the debt-free date.
+
+The [Features](/features) page and the [Pricing](/pricing) page now list exactly the same features, each labeled with the plan that includes it. Safe to Spend, Paycheck Shield and Plan Drift are all on the Free plan.
+
+## How to turn these on
+
+Open **Account** in the app and scroll to **Notifications**:
+
+1. **Payday reminders (email)** and **Payday reminders (push)** -- the payday briefing, plus the five-day short-paycheck warning
+2. **Weekly summary (email)** -- the Sunday summary
+3. **Milestones (push)** -- savings and debt milestones
+
+Every number in these messages is projected from the paychecks, bills, debts and balances you have entered. The more up to date your checking balance is, the sharper they get.
+
+As always, if something looks off, use the feedback button in the app. We read every message.`,
+  },
 ]
 
 export function getAllPosts(): BlogPost[] {
