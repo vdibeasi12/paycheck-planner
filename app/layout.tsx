@@ -12,6 +12,7 @@ import PageViewTracker from "./components/PageViewTracker"
 import FirstPromoterReferral from "./components/FirstPromoterReferral"
 import { redirect } from "next/navigation"
 import AppNav from "./components/AppNav"
+import PublicBackLink from "./components/PublicBackLink"
 import { isProtectedPath } from "@/lib/protectedRoutes"
 import Sidebar from "./components/Sidebar"
 import FloatingChat from "./components/FloatingChat"
@@ -285,6 +286,10 @@ export default async function RootLayout({
                 </div>
               </header>
             )}
+            {/* Nov 30 2026: "Back" on public pages for logged-out visitors
+                (hidden on the homepage and on pages with their own back
+                link -- see PublicBackLink.tsx). */}
+            {!user && <PublicBackLink />}
 
             {/* The fixed top-right language/currency widget (Sidebar.tsx, "fixed
                 top-4 right-4") floats over whatever is at the top-right of the

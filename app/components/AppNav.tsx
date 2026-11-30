@@ -16,6 +16,16 @@ const LINKS = [
   { href: "/ai-chat", label: "AI Chat" },
 ]
 
+// Marketing tabs for logged-out visitors (Nov 30 2026). "How it works" is the
+// homepage section with id="how-it-works" (app/page.tsx).
+const PUBLIC_LINKS = [
+  { href: "/features", label: "Features" },
+  { href: "/#how-it-works", label: "How it works" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/calculators", label: "Calculators" },
+  { href: "/blog", label: "Financial Hub" },
+]
+
 export default function AppNav({ loggedIn }: { loggedIn: boolean }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
@@ -28,28 +38,64 @@ export default function AppNav({ loggedIn }: { loggedIn: boolean }) {
   const p = pathname || ""
   const isActive = (href: string) => p === href || p.startsWith(href + "/")
 
-  // Logged-out visitors only see marketing links.
+  // Logged-out visitors see the marketing tabs.
+  //
+  // Nov 30 2026 (Vince): the logged-out bar used to be just Pricing + Login,
+  // so Features, Calculators and the Financial Hub were only reachable from
+  // the footer. Five tabs now, inline from xl (1280px) up -- at 1024px the
+  // theme/language/currency controls leave no room and the logo wrapped onto
+  // its own line -- and below that they fold into a menu button so the row
+  // never runs off a phone. Login stays visible and unwrapped at every width
+  // (the Sep 12 2026 overflow fix: whitespace-nowrap, tight padding).
   if (!loggedIn) {
-    // Tightened Sep 12 2026 alongside DisplaySettingsMenu. gap-6 plus px-6 on
-    // the button was ~85px of padding in a row that was already running off
-    // the right edge of a phone, taking "Log In" with it. whitespace-nowrap
-    // matters too: without it the button is the first thing a cramped flex row
-    // decides to wrap mid-word.
     return (
-      <div className="flex items-center gap-3 sm:gap-6">
-        <Link
-          href="/pricing"
-          className="text-secondary hover:text-primary transition text-sm font-medium whitespace-nowrap"
-        >
-          Pricing
-        </Link>
+      <>
+        <nav className="hidden xl:flex items-center gap-6" aria-label="Main">
+          {PUBLIC_LINKS.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className={`text-sm font-medium transition whitespace-nowrap ${
+                isActive(l.href) ? "text-green-400" : "text-secondary hover:text-primary"
+              }`}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </nav>
         <Link
           href="/login"
           className="bg-green-500 hover:bg-green-600 text-black font-semibold px-4 sm:px-6 py-2 rounded text-sm transition whitespace-nowrap"
         >
           Login
         </Link>
-      </div>
+        <button
+          onClick={() => setOpen((v) => !v)}
+          className="xl:hidden text-secondary p-2 -mr-2"
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
+        >
+          {open ? <X size={22} /> : <Menu size={22} />}
+        </button>
+        {open && (
+          <div className="xl:hidden absolute left-0 right-0 top-full bg-surface border-b border-default shadow-lg">
+            <div className="flex flex-col px-6 py-2">
+              {PUBLIC_LINKS.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  onClick={() => setOpen(false)}
+                  className={`py-3 text-base font-medium border-b border-subtle/60 last:border-b-0 ${
+                    isActive(l.href) ? "text-green-400" : "text-secondary"
+                  }`}
+                >
+                  {l.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </>
     )
   }
 
