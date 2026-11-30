@@ -26,7 +26,7 @@ import {
   CheckCircle2,
 } from 'lucide-react'
 import SmartCapture from '../components/SmartCapture'
-import { isPremium, getMaxDebts } from '@/lib/permissions'
+import { getMaxDebts } from '@/lib/permissions'
 import { useFormatCurrency } from '@/lib/i18n/formatCurrency'
 import { useLocale } from '@/lib/i18n/LocaleProvider'
 import { monthlyFactor } from '@/lib/monthlyFactor'
@@ -1233,10 +1233,10 @@ export default function BillsAndDebtsPage() {
             ) : (
               <button
                 onClick={() => {
-                  if (formType === 'bill' && !isPremium(plan)) {
-                    router.push('/pricing')
-                    return
-                  }
+                  // Nov 30 2026: no plan check here any more. SmartCapture
+                  // now checks the plan for bills, statements and pay stubs
+                  // alike and explains the upgrade in place (this used to
+                  // send free users straight to /pricing for bills only).
                   setShowCapture(true)
                 }}
                 className="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 rounded-lg transition flex items-center justify-center gap-2"

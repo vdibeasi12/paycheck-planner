@@ -42,6 +42,15 @@ export function isPremium(plan: string): boolean {
   return plan === 'premium' || plan === 'connected'
 }
 
+// Camera / photo capture of bills, debt statements and pay stubs (Nov 30
+// 2026). Accelerate and up, as the feature guide (lib/featureGuide.ts) and
+// the pricing page say. Before this only bill photos were blocked, and only
+// in the browser; statement and paystub photos worked on every plan and the
+// server accepted all three from anyone signed in.
+export function canUseCameraCapture(plan: string): boolean {
+  return plan === 'premium' || plan === 'connected'
+}
+
 // CSV bank-export import (Autopilot Phase 1, no Plaid dependency). Gated to
 // Accelerate-and-up, same tier boundary as isPremium.
 export function canUseCsvImport(plan: string): boolean {

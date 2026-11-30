@@ -1,8 +1,11 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Camera, Upload, Loader2, AlertCircle, ArrowRight } from "lucide-react"
+import { Camera, Upload, Loader2, AlertCircle, ArrowRight, Sparkles } from "lucide-react"
+import Link from "next/link"
+import { supabase } from "@/lib/supabase/client"
+import { canUseCameraCapture } from "@/lib/permissions"
 import { pdfFirstPageToJpeg } from "@/lib/pdfToImages"
 import { aiJsonHeaders } from "@/lib/aiConsent"
 import { useAiConsentPrompt } from "@/app/components/AiConsentPrompt"
@@ -57,6 +60,35 @@ export default function SmartCapture<T extends DocType>({
 }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
+  // Nov 30 2026: photo capture is an Accelerate feature (lib/featureGuide.ts,
+  // enforced in app/api/extract-document). The plan is read when this panel
+  // opens, not when a button is tapped, so the tap still opens the file
+  // picker directly (iOS only allows that straight from the tap). Unknown
+  // (still loading, or the read failed) shows the buttons; the server has
+  // the final say either way.
+  const [upgradeNeeded, setUpgradeNeeded] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const { data: auth } = await supabase.auth.getUser()
+        if (!auth?.user) return
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("plan, is_admin")
+          .eq("id", auth.user.id)
+          .maybeSingle()
+        if (!profile) return
+        const effectivePlan = profile.is_admin ? "connected" : (profile.plan as string) || "free"
+        if (!cancelled) setUpgradeNeeded(!canUseCameraCapture(effectivePlan))
+      } catch {
+        // leave the buttons up; the server enforces the plan
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
   // Nov 30 2026: the photo/PDF is read by our AI provider, so ask first
   // (Apple App Review 5.1.2(i); see lib/aiConsent.ts). Asked when a button
   // is tapped, before the file picker opens.
@@ -122,6 +154,10 @@ export default function SmartCapture<T extends DocType>({
 
       const json = await res.json().catch(() => null)
 
+      if (json?.upgradeRequired) {
+        setUpgradeNeeded(true)
+        return
+      }
       if (!res.ok || !json?.success) {
         setError(json?.error || "Couldn't read that file. Please try again or enter details manually.")
         return
@@ -156,6 +192,26 @@ export default function SmartCapture<T extends DocType>({
     } finally {
       setBusy(false)
     }
+  }
+
+  if (upgradeNeeded) {
+    return (
+      <div className="mb-4 rounded-xl border border-violet-500/30 bg-violet-500/10 p-4">
+        <p className="flex items-center gap-2 text-sm font-semibold text-violet-200">
+          <Sparkles size={16} /> Photo capture is part of Accelerate
+        </p>
+        <p className="mt-1 text-sm text-gray-300">
+          Snap a bill, statement or pay stub and the details are filled in for you to review. You can always enter
+          them by hand on any plan.
+        </p>
+        <Link
+          href="/pricing"
+          className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-violet-500 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-violet-600"
+        >
+          See plans <ArrowRight size={14} />
+        </Link>
+      </div>
+    )
   }
 
   return (

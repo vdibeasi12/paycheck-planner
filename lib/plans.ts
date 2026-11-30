@@ -3,6 +3,8 @@
 // and the feature comparison matrix. Import this anywhere you show plans
 // so pricing, checkout, and gating never drift apart.
 
+import { FEATURE_GUIDE, type GuidePlan, type Feature as GuideFeature } from "./featureGuide";
+
 export const BRAND = {
   product: "Paycheck Planner",
   company: "DiBeasi Global Investments LLC", // DBA: "Paycheck Planner"
@@ -128,74 +130,22 @@ export type FeatureRow = {
 
 export type FeatureGroup = { group: string; rows: FeatureRow[] };
 
+// Nov 30 2026: the comparison table is built from the feature guide
+// (lib/featureGuide.ts, also what the Features page shows), so the two pages
+// list the same features, under the same headings, with the same plan
+// access. Vince: "follow the feature guide". Each feature is included in
+// its own plan and every plan above it; debt tracking shows its limits.
+const PLAN_RANK: Record<GuidePlan, number> = { Free: 0, Momentum: 1, Accelerate: 2, Autopilot: 3 };
+
+function guideRow(f: GuideFeature): FeatureRow {
+  if (f.limits) return { label: f.name, ...f.limits };
+  const r = PLAN_RANK[f.plan];
+  return { label: f.name, free: r <= 0, starter: r <= 1, premium: r <= 2, connected: r <= 3 };
+}
+
 export const FEATURE_GROUPS: FeatureGroup[] = [
-  // Nov 30 2026: the core paycheck tools are free on every plan (none of
-  // these pages is plan-gated), but the table never listed them -- the only
-  // Safe to Spend row sat under Autopilot, which read as if Safe to Spend
-  // itself were an Autopilot feature.
-  {
-    group: "Paycheck planning",
-    rows: [
-      { label: "Safe to Spend", free: true, starter: true, premium: true, connected: true },
-      { label: "Paycheck Shield (which paycheck could come up short)", free: true, starter: true, premium: true, connected: true },
-      { label: "Survival Mode & Plan Drift", free: true, starter: true, premium: true, connected: true },
-      { label: "Savings goals & Money Score", free: true, starter: true, premium: true, connected: true },
-    ],
-  },
-  {
-    group: "Tracking",
-    rows: [
-      { label: "Debts tracked", free: "Up to 3", starter: "Up to 10", premium: "Unlimited", connected: "Unlimited" },
-      { label: "Bills & paychecks", free: true, starter: true, premium: true, connected: true },
-      { label: "Net worth & assets", free: true, starter: true, premium: true, connected: true },
-      { label: "Calendar & 30-day upcoming view", free: true, starter: true, premium: true, connected: true },
-    ],
-  },
-  {
-    group: "Insights",
-    rows: [
-      { label: "Charts & visualizations", free: false, starter: true, premium: true, connected: true },
-      { label: "Snowball & Avalanche payoff", free: false, starter: false, premium: true, connected: true },
-      { label: "Advanced analytics", free: false, starter: false, premium: true, connected: true },
-      // Not tier-gated -- every signed-in user gets all 6 courses, with each
-      // course unlocking once the one before it is fully complete. Listed
-      // here (true across every column) to show it's not a paywalled perk.
-      { label: "Paycheck Planner University (6 courses)", free: true, starter: true, premium: true, connected: true },
-    ],
-  },
-  {
-    group: "Smart tools",
-    rows: [
-      // Nov 30 2026: the AI chat now answers from the user's own numbers
-      // (lib/financialContext.ts), so the row says what it actually does.
-      { label: "AI Money Assistant (answers from your numbers)", free: false, starter: false, premium: true, connected: true },
-      { label: "Camera bill & paycheck capture", free: false, starter: false, premium: true, connected: true },
-      // Was starter-and-up when this lived on a separate Report page; now it's
-      // a "Download PDF summary" action on the Payoff Plan page, which is
-      // itself Accelerate-and-up (see "Snowball & Avalanche payoff" above).
-      { label: "PDF reports & export", free: false, starter: false, premium: true, connected: true },
-    ],
-  },
-  {
-    group: "Automation",
-    rows: [
-      // Renamed from "Bank account sync (Plaid)" (Aug 15) -- don't expose the
-      // vendor name in pricing copy; keeps this row accurate no matter which
-      // aggregator/product powers it under the hood. Renamed again Aug 27:
-      // this is a credit-card (Plaid Liabilities) connection, not a bank/
-      // checking-savings one -- the separate "Checking & savings balance
-      // sync" row was removed the same day since the app can't do that.
-      { label: "Automatic credit card sync", free: false, starter: false, premium: false, connected: true },
-      { label: "Auto-import debts, balances & APRs", free: false, starter: false, premium: false, connected: true },
-      { label: "Income, bills & balances filled in from your bank", free: false, starter: false, premium: false, connected: true },
-      { label: "Plan Autopilot: each paycheck's plan drafted 3 days before payday", free: false, starter: false, premium: false, connected: true },
-      { label: "Recurring-charge detector", free: false, starter: false, premium: false, connected: true },
-      // Bank statement import (Phase 1 CSV, Aug 15; PDF added same day):
-      // works today with zero Plaid dependency, so it's available a tier
-      // earlier than the Plaid-powered rows above.
-      { label: "Import a bank statement (PDF or CSV)", free: false, starter: false, premium: true, connected: true },
-    ],
-  },
+  ...FEATURE_GUIDE.map((section) => ({ group: section.title, rows: section.features.map(guideRow) })),
+  // Support is a service, not a feature, so it is not in the guide.
   {
     group: "Support",
     rows: [

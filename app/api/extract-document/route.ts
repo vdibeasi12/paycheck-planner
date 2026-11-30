@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { requestHasAiConsent, AI_CONSENT_REQUIRED_MESSAGE } from "@/lib/aiConsent"
 import { checkAiRateLimit, AI_BRIEFLY_UNAVAILABLE_MESSAGE } from "@/lib/aiRateLimit"
+import { canUseCameraCapture } from "@/lib/permissions"
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6"
@@ -114,16 +115,29 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: false, error: "Invalid document type." }, { status: 400 })
     }
 
-    // Auth required. This isn't gated to a paid tier -- it's an entry-speed
-    // aid, not a premium insight -- but it does need a real logged-in user
-    // both for the rate limit and to avoid burning API budget on anonymous
-    // traffic.
+    // Auth required, then the plan: photo capture is an Accelerate feature
+    // (Nov 30 2026, per the feature guide in lib/featureGuide.ts and the
+    // pricing page). It used to be open to every signed-in user here, with
+    // only bill photos blocked in the browser. Checked before the rate limit
+    // so a free account never spends AI budget.
     const supabase = await createClient()
     const {
       data: { user },
     } = await supabase.auth.getUser()
     if (!user) {
       return NextResponse.json({ success: false, error: "Please log in to use photo capture." }, { status: 401 })
+    }
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("plan, is_admin")
+      .eq("id", user.id)
+      .maybeSingle()
+    const effectivePlan = profile?.is_admin ? "connected" : profile?.plan || "free"
+    if (!canUseCameraCapture(effectivePlan)) {
+      return NextResponse.json(
+        { success: false, upgradeRequired: true, error: "Photo capture is part of Accelerate. Upgrade to scan bills, statements and pay stubs." },
+        { status: 403 }
+      )
     }
 
     // Per-user rate limit, DB-backed so it holds across serverless instances.
