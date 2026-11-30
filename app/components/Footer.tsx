@@ -246,6 +246,9 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
                 <p>
                   <span className="font-medium">Legal Operator &amp; Property Owner.</span> DiBeasi Global Investments LLC, doing business as "Paycheck Planner". All intellectual property, trademarks, content, technology, and proprietary materials are the exclusive property of DiBeasi Global Investments LLC. Unauthorized use or reproduction is prohibited.
                 </p>
+                <p>
+                  <a href="https://dgillc.us" target="_blank" rel="noopener" className="text-gray-500 underline-offset-2 hover:text-gray-300 hover:underline">dgillc.us</a>
+                </p>
               </div>
             </div>
           </div>
