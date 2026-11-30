@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { TrendingDown } from "lucide-react"
-import { DEBT_AMOUNTS, debtSlug, money } from "@/lib/pseoPages"
+import { ASSUMED_APR, DEBT_AMOUNTS, debtSlug, money } from "@/lib/pseoPages"
 
 export const metadata: Metadata = {
   title: "Debt Payoff Plans by Amount - How Long & How Much Interest - Paycheck Planner",
@@ -34,6 +34,31 @@ export default function DebtPayoffPlansIndexPage() {
             </Link>
           ))}
         </div>
+
+        {/* Nov 29 2026: this hub was ~47 words of unique text, which Search
+            Console was treating as thin. These sections describe what
+            lib/pseoPages.ts and the payoff engine actually compute. */}
+        <section className="mt-12 space-y-4 text-gray-300">
+          <h2 className="text-2xl font-bold text-white">How these payoff plans are calculated</h2>
+          <p>
+            Every plan runs the same month-by-month amortization engine as the Payoff Plan inside Paycheck
+            Planner: interest is added to the balance each month, your payment is applied, and the count stops
+            when the balance reaches zero. The pages assume a {ASSUMED_APR}% APR, close to a typical U.S. credit
+            card rate. A lower rate pays off faster and a higher one slower.
+          </p>
+          <p>
+            Each balance is compared across several monthly payments, starting with an estimated minimum payment
+            of 2% of the balance (at least $25). The higher payment options are scaled to the balance, so even
+            the $100,000 plan compares payments that actually reduce the debt instead of only covering interest.
+          </p>
+          <h2 className="pt-4 text-2xl font-bold text-white">Snowball or avalanche?</h2>
+          <p>
+            With more than one debt, the order matters. The avalanche method pays the highest interest rate first
+            and usually costs the least. The snowball method pays the smallest balance first, so you clear whole
+            debts sooner and stay motivated. Paycheck Planner compares both against your real debts and shows how
+            much you can safely put toward them from each paycheck.
+          </p>
+        </section>
 
         <p className="mt-10 text-sm text-gray-500">
           Want to budget around a specific salary too?{" "}

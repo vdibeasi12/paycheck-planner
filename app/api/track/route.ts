@@ -22,7 +22,9 @@ export const dynamic = "force-dynamic"
 //   - never blocks or throws on the caller: any failure returns 204 so a
 //     tracking hiccup can't show up as a console error on a real visitor's
 //     browser.
-const ALLOWED_EVENTS = new Set(["page_view", "cta_clicked", "referral_click"])
+// iap_load_failed (Nov 29 2026): sent by lib/iap.ts when the iOS app cannot
+// load App Store subscriptions, so an App Review failure leaves evidence.
+const ALLOWED_EVENTS = new Set(["page_view", "cta_clicked", "referral_click", "iap_load_failed"])
 
 function cap(s: unknown, max: number): string | null {
   if (typeof s !== "string") return null
@@ -62,7 +64,7 @@ export async function POST(req: Request) {
     // real visitor including the Capacitor-wrapped app; a script hammering
     // this endpoint still gets capped.
     const underLimit = await checkAnonRateLimit(`track:${eventName}`, ip, {
-      limit: eventName === "page_view" ? 300 : 60,
+      limit: eventName === "page_view" ? 300 : eventName === "iap_load_failed" ? 20 : 60,
       window: 300,
     })
     if (!underLimit) {
@@ -82,6 +84,10 @@ export async function POST(req: Request) {
       metadata.campaign = cap(body.campaign, 100)
     } else if (eventName === "referral_click") {
       metadata.ref = cap(body.ref, 100)
+    } else if (eventName === "iap_load_failed") {
+      metadata.stage = cap(body.stage, 60)
+      metadata.detail = cap(body.detail, 500)
+      metadata.userAgent = cap(req.headers.get("user-agent"), 300)
     } else {
       metadata.cta = cap(body.cta, 100)
     }

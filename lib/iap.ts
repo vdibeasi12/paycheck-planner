@@ -25,7 +25,7 @@
 "use client";
 
 import { isIOSApp } from "@/lib/platform";
-import { tierFromEntitlementIds, type TierId } from "@/lib/plans";
+import { TIERS, tierFromEntitlementIds, type TierId } from "@/lib/plans";
 
 // Public (client-safe) RevenueCat API key for the iOS app. Get this from
 // RevenueCat -> Project -> Apps -> (your iOS app) -> API Keys. It is safe to
@@ -149,8 +149,103 @@ export async function logoutIAPUser(): Promise<void> {
 export type IAPPackage = {
   identifier: string;
   product: { identifier: string; priceString: string; title: string };
-  raw: unknown; // the original RevenueCat PurchasesPackage, passed back into purchasePackage()
+  // The original RevenueCat object, passed back into the purchase call:
+  // a PurchasesPackage when kind is "package" (normal path, from the current
+  // offering), a PurchasesStoreProduct when kind is "product" (fallback path,
+  // fetched straight from StoreKit -- see loadProductsDirect()).
+  raw: unknown;
+  kind?: "package" | "product";
 };
+
+// Every App Store product id the app sells, read from lib/plans.ts so the
+// StoreKit fallback can never drift from the ids the paywall looks up.
+function allIAPProductIds(): string[] {
+  const ids: string[] = [];
+  for (const t of TIERS) {
+    if (t.iap?.monthly) ids.push(t.iap.monthly);
+    if (t.iap?.annual) ids.push(t.iap.annual);
+  }
+  return ids;
+}
+
+/**
+ * Nov 29 2026 (second 2.1(b) rejection, Nov 3): fallback that asks StoreKit
+ * for the products directly, bypassing RevenueCat's offerings request.
+ * getOfferings() needs BOTH RevenueCat's backend and StoreKit to answer;
+ * getProducts() only needs StoreKit. If the review network cannot reach
+ * RevenueCat, or the offerings call fails for any other reason while StoreKit
+ * itself is fine, the paywall still has real, purchasable products.
+ * Returns [] on any failure, never throws.
+ */
+async function loadProductsDirect(): Promise<IAPPackage[]> {
+  try {
+    await ensureConfigured();
+    const { Purchases } = await import("@revenuecat/purchases-capacitor");
+    const { products } = await Purchases.getProducts({
+      productIdentifiers: allIAPProductIds(),
+    });
+    return (products || []).map((p: any) => ({
+      identifier: p.identifier,
+      product: {
+        identifier: p.identifier,
+        priceString: p.priceString,
+        title: p.title,
+      },
+      raw: p,
+      kind: "product" as const,
+    }));
+  } catch (err) {
+    console.error("loadProductsDirect failed:", errorMessage(err));
+    return [];
+  }
+}
+
+/**
+ * Collect what we can about WHY the App Store would not sell anything, so a
+ * failure in App Review (which we cannot reproduce) leaves real evidence in
+ * public.events instead of a generic "failed to load". Never throws.
+ */
+async function iapDiagnostics(): Promise<string> {
+  const parts: string[] = [];
+  try {
+    const { Purchases } = await import("@revenuecat/purchases-capacitor");
+    try {
+      const r = await Purchases.canMakePayments();
+      parts.push(`canPay=${r?.canMakePayments}`);
+    } catch (e) {
+      parts.push(`canPay=err(${errorMessage(e).slice(0, 60)})`);
+    }
+    try {
+      const sf = await Purchases.getStorefront();
+      parts.push(`storefront=${sf?.countryCode ?? "none"}`);
+    } catch (e) {
+      parts.push(`storefront=err(${errorMessage(e).slice(0, 60)})`);
+    }
+  } catch (e) {
+    parts.push(`plugin=err(${errorMessage(e).slice(0, 60)})`);
+  }
+  return parts.join(" ");
+}
+
+/** Fire-and-forget report of an IAP load problem to /api/track. */
+function reportIAPProblem(stage: string, detail: string): void {
+  try {
+    const body = JSON.stringify({
+      eventName: "iap_load_failed",
+      path: typeof location !== "undefined" ? location.pathname : null,
+      stage,
+      detail: detail.slice(0, 480),
+    });
+    fetch("/api/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    /* reporting must never break the paywall */
+  }
+}
 
 export type IAPPackagesResult = {
   packages: IAPPackage[];
@@ -190,6 +285,7 @@ export async function loadIAPPackages(): Promise<IAPPackagesResult> {
             title: pkg.product.title,
           },
           raw: pkg,
+          kind: "package" as const,
         })
       );
       if (packages.length === 0) {
@@ -202,7 +298,19 @@ export async function loadIAPPackages(): Promise<IAPPackagesResult> {
       console.error("loadIAPPackages attempt failed:", lastError);
     }
   }
-  console.error("loadIAPPackages gave up:", lastError);
+  console.error("loadIAPPackages gave up on offerings:", lastError);
+
+  // Offerings failed -- try StoreKit directly before giving up.
+  const direct = await loadProductsDirect();
+  const diag = await iapDiagnostics();
+  if (direct.length > 0) {
+    reportIAPProblem(
+      "offerings_failed_products_ok",
+      `${lastError} | direct=${direct.length} | ${diag}`
+    );
+    return { packages: direct, error: null };
+  }
+  reportIAPProblem("all_failed", `${lastError} | direct=0 | ${diag}`);
   return { packages: [], error: lastError };
 }
 
@@ -232,9 +340,10 @@ export async function purchaseIAPPackage(
   try {
     await ensureConfigured();
     const { Purchases } = await import("@revenuecat/purchases-capacitor");
-    const { customerInfo } = await Purchases.purchasePackage({
-      aPackage: pkg.raw as any,
-    });
+    const { customerInfo } =
+      pkg.kind === "product"
+        ? await Purchases.purchaseStoreProduct({ product: pkg.raw as any })
+        : await Purchases.purchasePackage({ aPackage: pkg.raw as any });
     const tier = tierFromEntitlements(customerInfo.entitlements.active);
     return { ok: true, tier };
   } catch (err: any) {

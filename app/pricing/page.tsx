@@ -46,6 +46,9 @@ export default function PricingPage() {
   // nothing to sell (App Review 2.1(b), Oct 2026).
   const [storeStatus, setStoreStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [storeReloadKey, setStoreReloadKey] = useState(0);
+  // Short technical reason shown in small print under the notice, so a
+  // screenshot (App Review attaches one) tells us what actually failed.
+  const [storeErrorCode, setStoreErrorCode] = useState<string | null>(null);
 
   useEffect(() => {
     if (ios !== true) return;
@@ -59,6 +62,7 @@ export default function PricingPage() {
         map[p.product.identifier] = p.product.priceString;
       }
       setStorePrices(map);
+      setStoreErrorCode(loadError ? loadError.slice(0, 120) : null);
       setStoreStatus(loadError ? "error" : "ready");
     });
     return () => {
@@ -336,6 +340,11 @@ export default function PricingPage() {
             className="mx-auto mt-8 max-w-xl rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-center text-sm text-amber-100"
           >
             {"We couldn't load App Store subscriptions. Check your connection and try again."}
+            {storeErrorCode && (
+              <p className="mt-2 break-words text-xs text-amber-200/70">
+                {"Code: " + storeErrorCode}
+              </p>
+            )}
             <div className="mt-3">
               <button
                 type="button"

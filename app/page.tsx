@@ -44,6 +44,17 @@ export default function HomePage() {
   // this effect returns immediately, every time.
   const [ready, setReady] = useState(true)
 
+  // Nov 29 2026: inside the native apps, hide the "get the mobile app"
+  // section. Pitching the app inside the app is pointless, and on iPad
+  // (App Review's device) it showed a Google Play link and QR code inside the
+  // iOS app -- App Store Guideline 2.3.10 forbids referencing other mobile
+  // platforms. Starts false so server and first client render match, then a
+  // layout effect flips it before paint, so native never shows it.
+  const [inNativeApp, setInNativeApp] = useState(false)
+  useIsoLayoutEffect(() => {
+    setInNativeApp(isNativeApp())
+  }, [])
+
   useIsoLayoutEffect(() => {
     if (!isNativeApp()) return
     setReady(false)
@@ -316,6 +327,7 @@ export default function HomePage() {
           Footer now skips its own promo block specifically on the homepage
           (see isHomepage in Footer.tsx) so this is the only one a visitor
           sees here. */}
+      {!inNativeApp && (
       <section className="relative z-10 max-w-7xl mx-auto px-6 py-24 md:py-32">
         <div className="grid md:grid-cols-2 gap-16 items-center">
           <div>
@@ -414,6 +426,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Final CTA */}
       <section className="relative z-10 border-t border-gray-800 py-24 md:py-32" style={{ background: 'linear-gradient(180deg, transparent, rgba(34,197,94,0.08))' }}>

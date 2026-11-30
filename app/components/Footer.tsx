@@ -1,8 +1,12 @@
 'use client'
 
+import { useEffect, useLayoutEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import AppQrCode from './AppQrCode'
+import { isNativeApp } from '@/lib/platform'
+
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 export default function Footer() {
   // The homepage has its own full "Your Financial Plan. In Your Pocket."
@@ -13,6 +17,16 @@ export default function Footer() {
   // the page, so it stays.
   const pathname = usePathname()
   const isHomepage = pathname === '/'
+
+  // Nov 29 2026: never show the app-download promo inside the native apps.
+  // Its only guard was a CSS width breakpoint (hidden md:block), and App
+  // Review tests on an iPad Air 11-inch, which is wider than md -- so the iOS
+  // app showed a Google Play badge and QR code to the reviewer (Guideline
+  // 2.3.10). Layout effect, not useEffect, so it flips before first paint.
+  const [inNativeApp, setInNativeApp] = useState(false)
+  useIsoLayoutEffect(() => {
+    setInNativeApp(isNativeApp())
+  }, [])
 
   return (
     <footer className="border-t border-gray-800 bg-[#020617]">
@@ -30,7 +44,7 @@ export default function Footer() {
               point. Skipped entirely on the homepage -- see isHomepage
               above -- since the homepage already pitches the app with its
               own dedicated section. */}
-          {!isHomepage && (
+          {!isHomepage && !inNativeApp && (
           <div className="mb-12 hidden rounded-2xl border border-gray-800 bg-[#0f172a] p-6 md:block">
             <div className="flex flex-col items-center gap-6 md:flex-row md:justify-between">
               <div className="text-center md:text-left">

@@ -35,6 +35,32 @@ export default function BudgetBySalaryIndexPage() {
           ))}
         </div>
 
+        {/* Nov 29 2026: this hub was ~40 words of unique text -- a grid of
+            links and one sentence -- which Search Console was treating as
+            thin. These sections explain the method in plain terms, matching
+            what lib/salaryBudget.ts actually computes. */}
+        <section className="mt-12 space-y-4 text-gray-300">
+          <h2 className="text-2xl font-bold text-white">How these budgets are calculated</h2>
+          <p>
+            Each page starts from the gross salary and estimates take-home pay with the 2024 IRS single-filer tax
+            brackets and standard deduction, plus Social Security (6.2% up to the annual wage cap) and Medicare
+            (1.45%). State and local income taxes, retirement contributions and health premiums are not
+            included, so your real paycheck will usually be somewhat smaller.
+          </p>
+          <p>
+            Take-home pay is then split with the 50/30/20 rule: 50% for needs like rent, utilities, groceries and
+            minimum debt payments, 30% for wants, and 20% for savings and extra debt payments. Each page also
+            shows a common housing guideline of about 30% of gross monthly income.
+          </p>
+          <h2 className="pt-4 text-2xl font-bold text-white">Budget by paycheck, not just by year</h2>
+          <p>
+            A yearly salary is easy to compare but hard to live on. Rent and car payments are due on fixed dates
+            while paychecks land every week or two, so a budget that balances for the month can still come up
+            short between paydays. Paycheck Planner maps each bill to the paycheck that has to cover it and shows
+            what is safe to spend until the next one arrives.
+          </p>
+        </section>
+
         <p className="mt-10 text-sm text-gray-500">
           Have debt to pay off too?{" "}
           <Link href="/debt-payoff-plans" className="text-emerald-400 hover:underline">
