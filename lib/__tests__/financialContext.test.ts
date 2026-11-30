@@ -13,6 +13,9 @@ import { computeSafeToSpend, withStartingCash } from "../safeToSpend"
 import { resolveStartingCash, savingsAccountIdsOf, type CashAccountRow } from "../cashBalance"
 import { computeMonthlySafeToSpend } from "../monthlySafeToSpend"
 import { simulate, monthLabel } from "../payoffSimulate"
+import { computePlanResilience, computeAccountSplitPlanResilience } from "../planResilience"
+import { detectStartingCycleSnapshot } from "../planDrift"
+import { buildPaycheckSnapshot } from "../paycheckSnapshot"
 
 let passed = 0
 let failed = 0
@@ -167,6 +170,77 @@ console.log("Test 10: split accounts get their own numbers")
     cashAccounts: [checking, chime],
   })
   assertTrue(text.includes('Account "Main Checking":') && text.includes('Account "Chime":'), "one block per checking account")
+}
+
+console.log("Test 11 (Phase 4): every section says whether it is entered or projected")
+{
+  const text = file()
+  for (const h of ["ACCOUNTS [ENTERED]", "SAFE TO SPEND [PROJECTED]", "COMING UP IN THE NEXT 30 DAYS [PROJECTED]", "PAYCHECK SHIELD [PROJECTED]", "A TYPICAL MONTH [PROJECTED]", "DEBTS [ENTERED]", "PAYOFF [PROJECTED]", "BILLS [ENTERED]", "INCOME [ENTERED]", "SAVINGS GOALS [ENTERED]"]) {
+    assertTrue(text.includes(h), `labeled: ${h}`)
+  }
+  assertTrue(text.includes("no figure is a confirmed bank balance"), "says nothing is a confirmed bank balance")
+}
+
+console.log("Test 12 (Phase 4): Paycheck Shield score is the Shield page's own number")
+{
+  const sc = resolveStartingCash([checking], { income: income as any, bills: bills as any, debts: debts as any, todayISO, savingsAccountIds: savingsAccountIdsOf([checking, savingsSmall]) }, 0)
+  const r = computePlanResilience({ income: income as any, bills: bills as any, debts: debts as any, goals: goals as any, today, startingCash: sc.amount })
+  const sh = section(file(), "PAYCHECK SHIELD")
+  assertTrue(sh.includes(`Plan strength score: ${r.strengthScore} out of 100`), `score ${r.strengthScore} matches the engine`)
+  for (const sr of r.scenarioResults) {
+    assertTrue(sh.includes(sr.scenario.label), `scenario listed: ${sr.scenario.label}`)
+  }
+  // A household that cannot absorb a $1,500 emergency is told so.
+  const broke = file({ cashAccounts: [{ ...checking, balance: 0 }] })
+  const r0 = computePlanResilience({ income: income as any, bills: bills as any, debts: debts as any, goals: goals as any, today, startingCash: resolveStartingCash([{ ...checking, balance: 0 }], { income: income as any, bills: bills as any, debts: debts as any, todayISO, savingsAccountIds: [] }, 0).amount })
+  const breaks = r0.scenarioResults.filter((x) => x.worstVerdict === "breaks").map((x) => x.scenario.label)
+  assertTrue(breaks.length > 0, "the empty-checking household has scenarios that break")
+  assertTrue(section(broke, "PAYCHECK SHIELD").includes("would come up short with: " + breaks.join("; ")), "file names the scenarios that break")
+  // Savings never props up the score (emergency money).
+  const rich = file({ cashAccounts: [checking, savingsHuge] })
+  assertTrue(section(rich, "PAYCHECK SHIELD").includes(`Plan strength score: ${r.strengthScore} out of 100`), "a huge savings balance does not change the score")
+}
+
+console.log("Test 13 (Phase 4): split accounts get their own Shield, overall = weakest")
+{
+  const chime: CashAccountRow = { id: "c2", kind: "checking", name: "Chime", balance: 0, balance_as_of: "2026-11-29" }
+  const inc = [{ ...income[0], cash_account_id: "c1" }]
+  const bl = [{ ...bills[0], cash_account_id: "c1" }, { ...bills[1], amount: 900, cash_account_id: "c2" }]
+  const db = [{ ...debts[1], cash_account_id: "c1" }]
+  const split = computeAccountSplitPlanResilience({ checkingAccounts: [checking, chime], income: inc as any, bills: bl as any, debts: db as any, goals: goals as any, todayISO, today })
+  assertTrue(split.isSplit, "fixture is split")
+  const text = buildFinancialFile({ today, currency: "USD", income: inc, bills: bl, debts: db, goals, cashAccounts: [checking, chime] })
+  assertTrue(section(text, "PAYCHECK SHIELD").includes(`Overall score is the weakest account's: ${split.overallStrengthScore} out of 100`), `overall ${split.overallStrengthScore} = weakest account`)
+}
+
+console.log("Test 14 (Phase 4): Plan Drift shows a real change, and nothing when there is none")
+{
+  const payday = new Date(2026, 11, 4)
+  const planned = detectStartingCycleSnapshot({ income: income as any, bills: bills as any, debts: debts as any, goals: goals as any, today: payday })
+  assertTrue(!!planned && planned.cycleDate === "2026-12-04", "a snapshot is taken on payday")
+  if (planned) {
+    const same = buildFinancialFile({ today: payday, currency: "USD", income, bills, debts, goals, cashAccounts: [checking], latestPlanSnapshot: planned })
+    assertTrue(section(same, "PLAN DRIFT").includes("has not moved"), "unchanged plan: no drift")
+    // Rent (due the 1st) falls in the window this paycheck covers.
+    const rentUp = bills.map((b) => (b.id === "b1" ? { ...b, amount: 1235 } : b))
+    const moved = buildFinancialFile({ today: payday, currency: "USD", income, bills: rentUp, debts, goals, cashAccounts: [checking], latestPlanSnapshot: planned })
+    const d = section(moved, "PLAN DRIFT")
+    assertTrue(d.includes(`Bills: planned ${money(planned.billsAmount)}, now ${money(planned.billsAmount + 35)} (+$35.00)`), "rent up $35 shows as bills +$35")
+    assertTrue(d.includes("Biggest change: bills (up $35.00)"), "names bills as the biggest change")
+  }
+  assertTrue(!file().includes("PLAN DRIFT"), "no snapshot: no drift section")
+}
+
+console.log("Test 15 (Phase 4): the dashboard sentence adds up to Safe to Spend")
+{
+  let r = computeSafeToSpend({ income: income as any, bills: bills as any, debts: debts as any, goals: goals as any, today })
+  const sc = resolveStartingCash([checking], { income: income as any, bills: bills as any, debts: debts as any, todayISO, savingsAccountIds: [] }, r.lastPaycheckAmount)
+  r = withStartingCash(r, sc)
+  const snap = buildPaycheckSnapshot(r)
+  assertTrue(!!snap && snap.reconciles, "fixture snapshot reconciles")
+  if (snap) {
+    assertTrue(file({ cashAccounts: [checking] }).includes(`= ${money(snap.safeToSpend)}`) && Math.abs(snap.onHand + snap.incoming - snap.billsOut - snap.debtsOut - snap.transfersOut - snap.safeToSpend) < 0.01, "on hand + in - out = Safe to Spend")
+  }
 }
 
 console.log(`\n${passed} passed, ${failed} failed`)

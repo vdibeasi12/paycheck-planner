@@ -65,9 +65,9 @@ export default function PrivacyPage() {
               <li><strong>Google</strong> - optional single sign-on.</li>
               <li><strong>Plaid</strong> (Autopilot, when available) - secure read-only access to connected financial accounts.</li>
               <li>
-                <strong>Anthropic</strong> - powers our AI features: the AI chat assistant, AI debt insights, photo capture of
+                <strong>Anthropic</strong> - powers our AI features: the AI chat assistant, the AI insight on the dashboard, photo capture of
                 bills, statements and paystubs, and PDF statement import. Nothing is sent to Anthropic until you choose
-                Allow in the app. After that, the question you ask or the document you upload is sent, and for the AI chat a
+                Allow in the app. After that, the question you ask or the document you upload is sent, and for the AI chat and the dashboard insight a
                 summary of the balances, income, bills, debts and goals you have entered is included so the answer can use
                 your own numbers. Under Anthropic&apos;s commercial terms this data is not used to train its models. You can
                 stop sharing at any time from the AI Chat page. We keep a dated record on your account of when you

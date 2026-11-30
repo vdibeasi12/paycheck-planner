@@ -25,10 +25,18 @@ export default async function PlanDriftPage() {
   if (!user) redirect("/login")
 
   const [incomeRes, billsRes, debtsRes, goalsRes, snapshotRes] = await Promise.all([
-    supabase.from("income").select("amount, frequency, next_pay_date, income_type").eq("user_id", user.id),
-    supabase.from("bills").select("amount, due_date").eq("user_id", user.id),
-    supabase.from("debts").select("minimum_payment, due_date").eq("user_id", user.id),
-    supabase.from("financial_goals").select("target_amount, current_amount, deadline, status").eq("user_id", user.id),
+    // Nov 30 2026 (Phase 4): the same columns the dashboard uses when it
+    // saves the snapshot (app/dashboard/page.tsx). This page used to re-run
+    // the plan with only amount + due date, so a quarterly bill, a bill
+    // marked paid, or a debt paid by automatic transfer showed up as "drift"
+    // that never happened. Same inputs on both sides = only real changes.
+    supabase.from("income").select("amount, frequency, income_type, next_pay_date, cash_account_id").eq("user_id", user.id),
+    supabase
+      .from("bills")
+      .select("id, name, amount, frequency, due_date, paid_through, bimonthly_parity, cash_account_id")
+      .eq("user_id", user.id),
+    supabase.from("debts").select("*").eq("user_id", user.id),
+    supabase.from("financial_goals").select("id, title, target_amount, current_amount, deadline, status").eq("user_id", user.id),
     supabase
       .from("paycheck_plan_snapshots")
       .select("cycle_date, amount, bills_amount, debts_amount, goals_amount, flexible_amount")

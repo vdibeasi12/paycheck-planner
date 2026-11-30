@@ -169,12 +169,12 @@ export async function GET(req: Request) {
           escapeHtml(nextLabel) +
           " paychecks add up to more than you're projected to have.</p>" +
           '<table style="border-collapse:collapse;width:100%;max-width:420px;"><tbody>' +
-          '<tr><td style="padding:6px 12px;border-bottom:1px solid #1f2937;">Due before ' +
+          '<tr><td style="padding:6px 12px;border-bottom:1px solid #1f2937;color:#e5e7eb;">Due before ' +
           escapeHtml(nextLabel) +
-          '</td><td style="padding:6px 12px;border-bottom:1px solid #1f2937;text-align:right;">' +
+          '</td><td style="padding:6px 12px;border-bottom:1px solid #1f2937;text-align:right;color:#e5e7eb;">' +
           money(brief.dueBeforeNext) +
           "</td></tr>" +
-          '<tr><td style="padding:6px 12px;border-bottom:1px solid #1f2937;">Projected to come up short by</td><td style="padding:6px 12px;border-bottom:1px solid #1f2937;text-align:right;color:#f87171;">' +
+          '<tr><td style="padding:6px 12px;border-bottom:1px solid #1f2937;color:#e5e7eb;">Projected to come up short by</td><td style="padding:6px 12px;border-bottom:1px solid #1f2937;text-align:right;color:#f87171;">' +
           money(brief.shortBy) +
           "</td></tr>" +
           "</tbody></table>" +

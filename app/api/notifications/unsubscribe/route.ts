@@ -10,7 +10,7 @@ function adminDb() {
   return createClient(url, key, { auth: { persistSession: false } })
 }
 
-// "bills"/"payday" turn off just that one reminder. "all" (also the
+// "bills"/"payday"/"weekly" turn off just that one email. "all" (also the
 // fallback for a missing/unrecognized type, so a malformed link still does
 // something safe) turns off every email_* toggle on the row -- push
 // preferences are left untouched either way, this route only ever affects
@@ -18,12 +18,14 @@ function adminDb() {
 const TYPE_LABELS: Record<string, string> = {
   bills: "bill reminder emails",
   payday: "payday reminder emails",
+  weekly: "weekly summary emails",
   all: "all Paycheck Planner emails",
 }
 
 const TYPE_COLUMNS: Record<string, Record<string, boolean>> = {
   bills: { email_bill_reminders: false },
   payday: { email_payday_reminder: false },
+  weekly: { email_weekly_summary: false },
   all: {
     email_bill_reminders: false,
     email_payday_reminder: false,

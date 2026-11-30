@@ -15,7 +15,7 @@
 
 import { supabase } from "@/lib/supabase/client"
 
-export type AiFeature = "AI Money Assistant" | "AI debt insight"
+export type AiFeature = "AI Money Assistant" | "AI dashboard insight"
 
 const MAX_QUESTION = 600
 const MAX_ANSWER = 1500

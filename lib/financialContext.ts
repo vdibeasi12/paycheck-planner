@@ -32,6 +32,9 @@ import { resolveStartingCash, savingsAccountIdsOf, type CashAccountRow } from "@
 import { excludeTransferCoveredDebts, toISODate } from "@/lib/paycheckCycles"
 import { simulate, monthLabel, strategiesTie, type Debt } from "@/lib/payoffSimulate"
 import { newLoadTracker, rowsOrFail, didAnyLoadFail } from "@/lib/dataLoad"
+import { computePlanResilience, computeAccountSplitPlanResilience, nearestWeakCycle, type PlanResilienceResult } from "@/lib/planResilience"
+import { computeCurrentBreakdown, computeDrift, type PlanBreakdown } from "@/lib/planDrift"
+import { buildPaycheckSnapshot } from "@/lib/paycheckSnapshot"
 
 // How far ahead the "coming up" list looks, and how many lines it may use.
 // Keeps the file small enough to send with every message.
@@ -49,6 +52,11 @@ export type FinancialFileInput = {
   debts: Row[]
   goals: Row[]
   cashAccounts: CashAccountRow[]
+  // Phase 4 (Nov 30 2026): the frozen "original plan" for the most recent
+  // paycheck (paycheck_plan_snapshots, written by the payday job), so the
+  // file can show Plan Drift exactly as the Plan Drift page does. Optional:
+  // no snapshot yet = no drift section.
+  latestPlanSnapshot?: PlanBreakdown | null
 }
 
 function num(v: unknown): number {
@@ -118,6 +126,36 @@ function safeToSpendLines(result: SafeToSpendResult, money: (n: number) => strin
   return out
 }
 
+function verdictWord(v: string): string {
+  return v === "breaks" ? "would come up short" : v === "tight" ? "would get tight" : "is covered"
+}
+
+// Paycheck Shield, read off the SAME result the Paycheck Shield page renders
+// (computePlanResilience with the real starting cash). One account's lines.
+function shieldLines(result: PlanResilienceResult, money: (n: number) => string): string[] {
+  if (!result.hasPlan) return ["- No projected paychecks yet, so there is nothing to stress test."]
+  const out: string[] = []
+  out.push(`- Plan strength score: ${result.strengthScore} out of 100 (starts at 100; -15 for each test that makes a projected paycheck come up short, -5 for each that only makes one tight)`)
+  const breaks = result.scenarioResults.filter((r) => r.worstVerdict === "breaks").map((r) => r.scenario.label)
+  const tight = result.scenarioResults.filter((r) => r.worstVerdict === "tight").map((r) => r.scenario.label)
+  const ok = result.scenarioResults.filter((r) => r.worstVerdict === "survives").map((r) => r.scenario.label)
+  if (breaks.length) out.push(`- A paycheck would come up short with: ${breaks.join("; ")}`)
+  if (tight.length) out.push(`- A paycheck would get tight (under 20% cushion) with: ${tight.join("; ")}`)
+  if (ok.length) out.push(`- Covered even with: ${ok.join("; ")}`)
+  const weak = nearestWeakCycle(result.cycles)
+  if (weak) {
+    out.push(
+      `- Soonest paycheck at risk with no surprises at all: ${weak.cycle.date} (${weekday(weak.cycle.date)}), which ${verdictWord(weak.level)} -- projected balance after its bills ${money(weak.cycle.runningBalance)}`
+    )
+  } else {
+    const first = result.cycles[0]?.date
+    out.push(
+      `- Every projected paycheck${first ? ` from ${first} on` : ""}, for the next 3 months, covers its bills and debt payments with room to spare (before any surprise).`
+    )
+  }
+  return out
+}
+
 export function buildFinancialFile(input: FinancialFileInput): string {
   const { today, income, bills, debts, goals, cashAccounts } = input
   const todayISO = toISODate(today)
@@ -127,11 +165,17 @@ export function buildFinancialFile(input: FinancialFileInput): string {
   L.push(
     `CLIENT FILE -- built by Paycheck Planner from the user's own entries. Today is ${todayISO} (${weekday(todayISO)}). All amounts in ${input.currency || "USD"}.`
   )
+  // Phase 4 (Nov 30 2026): every section says whether its figures are what
+  // the user typed in or what the app worked out from those entries, so the
+  // assistant never presents a projection as a confirmed balance.
+  L.push(
+    "Each section is tagged [ENTERED] (exactly what the user typed into the app) or [PROJECTED] (worked out by the app's own calculations from those entries, assuming everything is paid as scheduled). Nothing here is read from a bank: no figure is a confirmed bank balance."
+  )
 
   // ---- accounts --------------------------------------------------------
   const checking = cashAccounts.filter((a) => a.kind === "checking")
   const savings = cashAccounts.filter((a) => a.kind === "savings")
-  L.push("", "ACCOUNTS (balances as the user typed them, with the date they entered each)")
+  L.push("", "ACCOUNTS [ENTERED] (balances as the user typed them, with the date they entered each)")
   if (cashAccounts.length === 0) L.push("- No bank balances entered yet.")
   for (const a of checking) L.push(`- Checking "${a.name}": ${money(num(a.balance))} as of ${a.balance_as_of}`)
   for (const a of savings)
@@ -182,7 +226,7 @@ export function buildFinancialFile(input: FinancialFileInput): string {
     today,
   })
 
-  L.push("", "SAFE TO SPEND -- the app's headline number: the lowest the checking balance is projected to fall before more money arrives, after every scheduled bill and debt payment. Spending more than this today would make a scheduled payment come up short.")
+  L.push("", "SAFE TO SPEND [PROJECTED] -- the app's headline number: the lowest the checking balance is projected to fall before more money arrives, after every scheduled bill and debt payment. Spending more than this today would make a scheduled payment come up short.")
   if (!pooled.hasIncome) {
     L.push("- Cannot be calculated yet: no income has been entered.")
   } else if (pooled.missingPayDate) {
@@ -204,6 +248,19 @@ export function buildFinancialFile(input: FinancialFileInput): string {
     }
   } else {
     L.push(...safeToSpendLines(pooled, money))
+    // Phase 4: the dashboard's first-screen sentence (lib/paycheckSnapshot.ts)
+    // -- on hand + coming in - going out = safe to spend -- shown only when its
+    // parts reproduce the headline to the cent, the same rule the card uses.
+    const snap = buildPaycheckSnapshot(pooled)
+    if (snap && snap.reconciles) {
+      L.push(
+        `- How that number is built (same as the dashboard): ${money(snap.onHand)} ${
+          snap.onHandSource === "checking" ? "in checking" : "estimated on hand"
+        } + ${money(snap.incoming)} in pay arriving - ${money(snap.billsOut)} bills - ${money(snap.debtsOut)} debt payments${
+          snap.transfersOut > 0 ? ` - ${money(snap.transfersOut)} automatic transfers` : ""
+        } up to the tightest day = ${money(snap.safeToSpend)}`
+      )
+    }
     L.push(`- Safe one-time extra payment toward debt today: ${money(Math.max(0, affordability.maxSafeToPayoff))}`)
     L.push(
       `- Safe extra toward debt every month: ${money(monthlyCapacity.monthlyExtra)}${
@@ -212,13 +269,88 @@ export function buildFinancialFile(input: FinancialFileInput): string {
           : ""
       }`
     )
-    L.push("", `COMING UP IN THE NEXT ${LOOKAHEAD_DAYS} DAYS (in date order, with the projected checking balance after each)`)
+    L.push("", `COMING UP IN THE NEXT ${LOOKAHEAD_DAYS} DAYS [PROJECTED] (in date order, with the projected checking balance after each)`)
     L.push(...upcomingLines(pooled, todayISO, money))
+  }
+
+  // ---- paycheck shield (same inputs as app/paycheck-shield/page.tsx) -----
+  if (pooled.hasIncome && !pooled.missingPayDate) {
+    // The Shield page seeds its projection with the real checking balance and
+    // a 0 fallback when none is entered (it never shows the fallback), so do
+    // exactly the same here or the score could disagree with that page.
+    const shieldCash = resolveStartingCash(
+      checking,
+      { income: income as any, bills: bills as any, debts: debts as any, todayISO, savingsAccountIds },
+      0
+    )
+    L.push(
+      "",
+      "PAYCHECK SHIELD [PROJECTED] -- same stress test as the Paycheck Shield page: each surprise is applied to one projected paycheck at a time over the next 3 months, on top of the real starting balance. It covers paychecks from the next one on; for the days before the next paycheck, SAFE TO SPEND is the answer."
+    )
+    const shieldSplit = computeAccountSplitPlanResilience({
+      checkingAccounts: checking,
+      income: income as any,
+      bills: bills as any,
+      debts: debts as any,
+      goals: goals as any,
+      todayISO,
+      today,
+    })
+    if (shieldSplit.isSplit) {
+      L.push(`- Overall score is the weakest account's: ${shieldSplit.overallStrengthScore} out of 100${shieldSplit.weakestAccount ? ` ("${shieldSplit.weakestAccount.account.name}")` : ""}`)
+      for (const acct of shieldSplit.accounts) {
+        L.push(`Account "${acct.account.name}":`)
+        L.push(...shieldLines(acct.result, money))
+      }
+    } else {
+      const shield = computePlanResilience({
+        income: income as any,
+        bills: bills as any,
+        debts: debts as any,
+        goals: goals as any,
+        today,
+        startingCash: shieldCash.amount,
+      })
+      L.push(...shieldLines(shield, money))
+    }
+  }
+
+  // ---- plan drift (same as app/plan-drift/page.tsx) ----------------------
+  const planned = input.latestPlanSnapshot
+  if (planned) {
+    const current = computeCurrentBreakdown(planned.cycleDate, {
+      income: income as any,
+      bills: bills as any,
+      debts: debts as any,
+      goals: goals as any,
+    })
+    L.push(
+      "",
+      `PLAN DRIFT [PROJECTED] -- how the plan for the ${planned.cycleDate} paycheck has moved since that paycheck arrived (the plan was saved that day; "now" re-runs it with today's bills, debts and goals)`
+    )
+    if (!current) {
+      L.push("- That paycheck no longer appears in the plan (its income was changed or removed), so drift cannot be measured.")
+    } else {
+      const drift = computeDrift(planned, current)
+      const row = (label: string, a: number, b: number) => {
+        const d = b - a
+        return `- ${label}: planned ${money(a)}, now ${money(b)}${Math.abs(d) < 0.01 ? " (no change)" : ` (${d > 0 ? "+" : "-"}${money(Math.abs(d))})`}`
+      }
+      L.push(row("Bills", planned.billsAmount, current.billsAmount))
+      L.push(row("Debt payments", planned.debtsAmount, current.debtsAmount))
+      L.push(row("Savings goals", planned.goalsAmount, current.goalsAmount))
+      L.push(row("Left flexible", planned.flexibleAmount, current.flexibleAmount))
+      L.push(
+        drift.biggestShift
+          ? `- Biggest change: ${drift.biggestShift.category} (${drift.biggestShift.delta > 0 ? "up" : "down"} ${money(Math.abs(drift.biggestShift.delta))})`
+          : "- The plan has not moved since that paycheck arrived."
+      )
+    }
   }
 
   // ---- typical month ---------------------------------------------------
   const monthly = computeMonthlySafeToSpend({ income: income as any, bills: bills as any, debts: debts as any, goals: goals as any, today })
-  L.push("", "A TYPICAL MONTH (all income, bills and minimum debt payments converted to a monthly amount)")
+  L.push("", "A TYPICAL MONTH [PROJECTED] (all income, bills and minimum debt payments converted to a monthly amount)")
   L.push(`- Income: ${money(monthly.monthlyIncome)}`)
   L.push(`- Bills: ${money(monthly.monthlyBills)}`)
   L.push(`- Minimum debt payments: ${money(monthly.monthlyDebtPayments)}`)
@@ -232,7 +364,7 @@ export function buildFinancialFile(input: FinancialFileInput): string {
   const owed = debts.filter((d) => num(d.balance) > 0)
   const totalDebt = owed.reduce((s, d) => s + num(d.balance), 0)
   const totalMin = owed.reduce((s, d) => s + num(d.minimum_payment), 0)
-  L.push("", `DEBTS (${owed.length}, total owed ${money(totalDebt)}, minimums ${money(totalMin)} per month)`)
+  L.push("", `DEBTS [ENTERED] (${owed.length}, total owed ${money(totalDebt)}, minimums ${money(totalMin)} per month)`)
   if (owed.length === 0) L.push("- No debts entered.")
   for (const d of owed.slice(0, MAX_LIST)) {
     const apr = num(d.interest_rate)
@@ -255,7 +387,7 @@ export function buildFinancialFile(input: FinancialFileInput): string {
     const start = new Date(today.getFullYear(), today.getMonth(), 1)
     const ava = simulate(active, "avalanche", 0, start, "rate")
     const snow = simulate(active, "snowball", 0, start, "rate")
-    L.push("PAYOFF (same simulator as the Payoff Plan page; avalanche = highest interest rate first, snowball = smallest balance first)")
+    L.push("PAYOFF [PROJECTED] (same simulator as the Payoff Plan page; avalanche = highest interest rate first, snowball = smallest balance first)")
     if (ava.nonAmortizing || ava.capped) {
       L.push("- At current minimum payments at least one debt never gets paid off: its payment does not cover its interest.")
     } else {
@@ -280,7 +412,7 @@ export function buildFinancialFile(input: FinancialFileInput): string {
   }
 
   // ---- bills -----------------------------------------------------------
-  L.push("", `BILLS (${bills.length})`)
+  L.push("", `BILLS [ENTERED] (${bills.length})`)
   if (bills.length === 0) L.push("- No bills entered.")
   for (const b of bills.slice(0, MAX_LIST)) {
     L.push(`- ${b.name || "Bill"}: ${money(num(b.amount))} ${b.frequency || "monthly"}, ${dueDay(b.due_date)}${b.paid_through ? `, marked paid through ${b.paid_through}` : ""}`)
@@ -289,7 +421,7 @@ export function buildFinancialFile(input: FinancialFileInput): string {
 
   // ---- income ----------------------------------------------------------
   const realIncome = income.filter((i) => i.income_type !== "transfer")
-  L.push("", `INCOME (${realIncome.length})`)
+  L.push("", `INCOME [ENTERED] (${realIncome.length})`)
   if (realIncome.length === 0) L.push("- No income entered.")
   for (const i of realIncome.slice(0, MAX_LIST)) {
     L.push(`- ${i.name || "Income"}: ${money(num(i.amount))} ${i.frequency || ""}${i.next_pay_date ? `, next pay date ${i.next_pay_date}` : ", no next pay date set"}`)
@@ -301,7 +433,7 @@ export function buildFinancialFile(input: FinancialFileInput): string {
 
   // ---- goals -----------------------------------------------------------
   const activeGoals = goals.filter((g) => g.status !== "completed")
-  L.push("", `SAVINGS GOALS (${activeGoals.length})`)
+  L.push("", `SAVINGS GOALS [ENTERED] (${activeGoals.length})`)
   if (activeGoals.length === 0) L.push("- No goals set.")
   for (const g of activeGoals.slice(0, MAX_LIST)) {
     L.push(`- ${g.title || "Goal"}: ${money(num(g.current_amount))} saved of ${money(num(g.target_amount))}${g.deadline ? `, target date ${g.deadline}` : ""}`)
@@ -328,7 +460,7 @@ export async function loadFinancialFile(
   userId: string,
   today: Date = new Date()
 ): Promise<string | null> {
-  const [profileRes, incomeRes, billsRes, debtsRes, goalsRes, cashRes] = await Promise.all([
+  const [profileRes, incomeRes, billsRes, debtsRes, goalsRes, cashRes, snapshotRes] = await Promise.all([
     supabase.from("profiles").select("display_currency").eq("id", userId).maybeSingle(),
     supabase
       .from("income")
@@ -344,6 +476,13 @@ export async function loadFinancialFile(
       .select("id, title, target_amount, current_amount, deadline, status")
       .eq("user_id", userId),
     supabase.from("cash_accounts").select("id, kind, name, balance, balance_as_of").eq("user_id", userId),
+    supabase
+      .from("paycheck_plan_snapshots")
+      .select("cycle_date, amount, bills_amount, debts_amount, goals_amount, flexible_amount")
+      .eq("user_id", userId)
+      .order("cycle_date", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ])
 
   const load = newLoadTracker()
@@ -356,5 +495,19 @@ export async function loadFinancialFile(
   const goals = Array.isArray(goalsRes.data) ? goalsRes.data : []
   const currency = (profileRes.data as any)?.display_currency || "USD"
 
-  return buildFinancialFile({ today, currency, income, bills, debts, goals, cashAccounts })
+  // Plan Drift is extra detail, not a money figure the answer depends on: if
+  // the snapshot can't be read, the file just leaves that section out.
+  const snap = (snapshotRes as any)?.error ? null : ((snapshotRes as any)?.data as Row | null)
+  const latestPlanSnapshot: PlanBreakdown | null = snap
+    ? {
+        cycleDate: String(snap.cycle_date),
+        amount: num(snap.amount),
+        billsAmount: num(snap.bills_amount),
+        debtsAmount: num(snap.debts_amount),
+        goalsAmount: num(snap.goals_amount),
+        flexibleAmount: num(snap.flexible_amount),
+      }
+    : null
+
+  return buildFinancialFile({ today, currency, income, bills, debts, goals, cashAccounts, latestPlanSnapshot })
 }

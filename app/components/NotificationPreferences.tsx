@@ -201,7 +201,7 @@ export default function NotificationPreferences({
             />
             <Toggle
               label="Weekly summary (email)"
-              desc="A short recap of your week."
+              desc="Sunday morning: projected Safe to Spend, what's due this week, your Paycheck Shield score, debts and goals."
               checked={prefs.email_weekly_summary}
               onChange={(v) => update("email_weekly_summary", v)}
             />

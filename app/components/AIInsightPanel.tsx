@@ -6,9 +6,11 @@ import { aiJsonHeaders } from "@/lib/aiConsent"
 import { useAiConsentPrompt } from "@/app/components/AiConsentPrompt"
 import AiAnswerFlag from "@/app/components/AiAnswerFlag"
 
-type Debt = Record<string, any>
-
-export default function AIInsightPanel({ debts }: { debts: Debt[] }) {
+// Nov 30 2026 (Phase 4): the insight now comes from the same client file as
+// the AI Money Assistant (Safe to Spend, Paycheck Shield, Plan Drift, debts),
+// read on the server. Nothing is sent from here but the request itself, so it
+// works with or without debts.
+export default function AIInsightPanel() {
   const [advice, setAdvice] = useState<string | null>(null)
   // True only for a real insight from the AI, so a limit or error message
   // never gets a "flag this answer" control.
@@ -16,11 +18,11 @@ export default function AIInsightPanel({ debts }: { debts: Debt[] }) {
   const [loading, setLoading] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
-  const hasDebts = (debts || []).length > 0
-  // Nov 30 2026: the debts are sent to our AI provider, so ask first
-  // (Apple App Review 5.1.2(i); see lib/aiConsent.ts).
+  // Your numbers are sent to our AI provider, so ask first (Apple App Review
+  // 5.1.2(i); see lib/aiConsent.ts). Same wording as the AI chat, which sends
+  // the same summary.
   const { ensureConsent, prompt: consentPrompt } = useAiConsentPrompt(
-    "the names, balances, interest rates and minimum payments of your debts"
+    "a summary of the balances, income, bills, debts and goals you've entered in Paycheck Planner"
   )
 
   async function generate() {
@@ -31,7 +33,7 @@ export default function AIInsightPanel({ debts }: { debts: Debt[] }) {
       const res = await fetch("/api/ai", {
         method: "POST",
         headers: aiJsonHeaders(),
-        body: JSON.stringify({ debts }),
+        body: JSON.stringify({}),
       })
       const data = await res.json().catch(() => ({}))
       setFromAi(res.ok && data?.aiGenerated === true && typeof data?.advice === "string")
@@ -47,14 +49,6 @@ export default function AIInsightPanel({ debts }: { debts: Debt[] }) {
     }
   }
 
-  if (!hasDebts) {
-    return (
-      <p className="text-sm text-gray-400">
-        Add a debt to get a personalized AI insight on your payoff strategy.
-      </p>
-    )
-  }
-
   return (
     <div className="space-y-3">
       {advice ? (
@@ -65,15 +59,15 @@ export default function AIInsightPanel({ debts }: { debts: Debt[] }) {
           {fromAi && (
             <AiAnswerFlag
               key={advice}
-              feature="AI debt insight"
-              question="Debt payoff insight for the debts on this account"
+              feature="AI dashboard insight"
+              question="Dashboard insight from this account's numbers"
               answer={advice}
             />
           )}
         </div>
       ) : (
         <p className="text-sm text-gray-400">
-          Get a personalized insight on which debt to tackle first and why.
+          Get a quick read on the one thing that matters most this pay period, from your own numbers.
         </p>
       )}
       {err && <p className="text-sm text-rose-400">{err}</p>}

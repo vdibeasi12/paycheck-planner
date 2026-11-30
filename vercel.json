@@ -37,6 +37,10 @@
                       "schedule":  "30 11 * * *"
                   },
                   {
+                      "path":  "/api/cron/weekly-summary",
+                      "schedule":  "30 14 * * 0"
+                  },
+                  {
                       "path":  "/api/cron/debt-reminder",
                       "schedule":  "0 18 * * *"
                   },

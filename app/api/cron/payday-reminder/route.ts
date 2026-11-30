@@ -60,7 +60,7 @@ function briefHtml(b: PaydayBrief | null, money: (n: number) => string): string 
   if (!b) return ""
   const next = shortDateLabel(b.nextPaycheckISO)
   const row = (label: string, value: string, color = "#e5e7eb") =>
-    '<tr><td style="padding:6px 12px;border-bottom:1px solid #1f2937;">' +
+    '<tr><td style="padding:6px 12px;border-bottom:1px solid #1f2937;color:#e5e7eb;">' +
     label +
     '</td><td style="padding:6px 12px;border-bottom:1px solid #1f2937;text-align:right;color:' +
     color +
@@ -182,9 +182,9 @@ export async function GET(req: Request) {
           .map((inc: any) => {
             const amt = formatCurrency(Number(inc.amount || 0), userCurrency, userLocale)
             return (
-              '<tr><td style="padding:6px 12px;border-bottom:1px solid #1f2937;">' +
+              '<tr><td style="padding:6px 12px;border-bottom:1px solid #1f2937;color:#e5e7eb;">' +
               escapeHtml(inc.name || "Paycheck") +
-              '</td><td style="padding:6px 12px;border-bottom:1px solid #1f2937;text-align:right;">' +
+              '</td><td style="padding:6px 12px;border-bottom:1px solid #1f2937;text-align:right;color:#e5e7eb;">' +
               amt +
               "</td></tr>"
             )

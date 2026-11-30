@@ -22,7 +22,7 @@
     "test:monthly-safe-to-spend": "npx tsx lib/__tests__/monthlySafeToSpend.test.ts",
     "test:account-safe-to-spend": "npx tsx lib/__tests__/accountSafeToSpend.test.ts",
     "test:monthly-debt-capacity": "npx tsx lib/__tests__/monthlyDebtCapacity.test.ts",
-    "test:all": "npm run test:safe-to-spend && npm run test:safe-to-spend-invariants && npm run test:cash-balance && npm run test:plan-resilience && npm run test:plan-resilience-split && npm run test:debt-payoff-safety && npm run test:monthly-safe-to-spend && npm run test:account-safe-to-spend && npm run test:monthly-debt-capacity && npm run test:dst-safety && npm run test:cron-batch && npm run test:paycheck-snapshot && npm run test:net-worth && npm run test:financial-context && npm run test:ai-rate-limit && npm run test:home-sample && npm run test:feature-guide && npm run test:payday-brief",
+    "test:all": "npm run test:safe-to-spend && npm run test:safe-to-spend-invariants && npm run test:cash-balance && npm run test:plan-resilience && npm run test:plan-resilience-split && npm run test:debt-payoff-safety && npm run test:monthly-safe-to-spend && npm run test:account-safe-to-spend && npm run test:monthly-debt-capacity && npm run test:dst-safety && npm run test:cron-batch && npm run test:paycheck-snapshot && npm run test:net-worth && npm run test:financial-context && npm run test:ai-rate-limit && npm run test:home-sample && npm run test:feature-guide && npm run test:payday-brief && npm run test:weekly-summary",
     "test:dst-safety": "npx tsx lib/__tests__/dstSafety.test.ts",
     "test:cron-batch": "npx tsx lib/__tests__/cronBatch.test.ts",
     "test:net-worth": "npx tsx lib/__tests__/netWorth.test.ts",
@@ -31,6 +31,7 @@
     "test:home-sample": "npx tsx lib/__tests__/homeSample.test.ts",
     "test:feature-guide": "npx tsx lib/__tests__/featureGuide.test.ts",
     "test:payday-brief": "npx tsx lib/__tests__/paydayBrief.test.ts",
+    "test:weekly-summary": "npx tsx lib/__tests__/weeklySummary.test.ts",
     "test:paycheck-snapshot": "npx tsx lib/__tests__/paycheckSnapshot.test.ts"
   },
   "dependencies": {
