@@ -27,6 +27,15 @@ import {
   money,
 } from "@/lib/pseoPages"
 
+// Dec 1 2026: the tax figures are picked by date (lib/salaryBudget.ts
+// taxYearFor). These pages currently render per request (the root layout
+// reads cookies), so they switch to the next tax year's numbers on Jan 1 on
+// their own; the daily revalidate keeps that true if they ever become static.
+export const revalidate = 86400
+
+const pct = (rate: number) => `${Math.round(rate * 1000) / 10}%`
+const cents = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
 export function generateStaticParams() {
   return [...SALARY_AMOUNTS.map((a) => ({ pseoSlug: salarySlug(a) })), ...DEBT_AMOUNTS.map((a) => ({ pseoSlug: debtSlug(a) }))]
 }
@@ -40,18 +49,27 @@ export async function generateMetadata({
 
   const salaryAmount = parseSalarySlug(pseoSlug)
   if (salaryAmount !== null) {
+    const d = getSalaryPageData(salaryAmount)
+    const year = d?.breakdown.taxYear
+    const monthly = d ? money(d.breakdown.netMonthly) : ""
     return {
-      title: `Budget on a ${money(salaryAmount)} Salary - Take-Home Pay & 50/30/20 Plan`,
-      description: `See real take-home pay for a ${money(salaryAmount)} salary after estimated federal tax, Social Security, and Medicare, plus a 50/30/20 monthly budget breakdown and a debt payoff example.`,
+      title: `Budget on a ${money(salaryAmount)} Salary (${year}): ${monthly}/Month Take-Home`,
+      description: d
+        ? `${money(salaryAmount)} a year is about ${monthly} a month after ${year} federal tax, Social Security and Medicare (${cents(d.hourly.gross)}/hour gross). See the ${pct(d.bracket.rate)} bracket math, rent you can afford, a 50/30/20 budget and paycheck amounts.`
+        : undefined,
       alternates: { canonical: `/${pseoSlug}` },
     }
   }
 
   const debtAmount = parseDebtSlug(pseoSlug)
   if (debtAmount !== null) {
+    const d = getDebtPageData(debtAmount)
+    const t36 = d?.targets.find((t) => t.months === 36)
     return {
-      title: `How to Pay Off ${money(debtAmount)} in Debt - Payoff Time & Interest by Payment`,
-      description: `See exactly how many months it takes to pay off ${money(debtAmount)} in debt and how much interest you'll pay, compared across several realistic monthly payment amounts.`,
+      title: `How to Pay Off ${money(debtAmount)} in Debt: Payments, Payoff Time & Interest`,
+      description: t36
+        ? `Paying off ${money(debtAmount)} in 3 years at ${ASSUMED_APR}% APR takes about ${money(t36.payment)}/month and ${money(t36.totalInterest)} in interest. Compare payoff time by payment, the payment for 1-5 years, and what a lower rate saves.`
+        : undefined,
       alternates: { canonical: `/${pseoSlug}` },
     }
   }
@@ -89,8 +107,23 @@ function FaqSchema({ items }: { items: Array<{ q: string; a: string }> }) {
 function SalaryPage({ amount }: { amount: number }) {
   const data = getSalaryPageData(amount)
   if (!data) notFound()
-  const { breakdown, split, recommendedHousing, payoffExample } = data
+  const {
+    breakdown,
+    split,
+    recommendedHousing,
+    payoffExample,
+    bracket,
+    keepPerThousand,
+    roomToNextBracket,
+    hourly,
+    paychecks,
+    retirement,
+    rent,
+    emergencyFund,
+    neighbors,
+  } = data
   const { prev, next } = nearbyAmounts(amount, SALARY_AMOUNTS)
+  const year = breakdown.taxYear
 
   const faqs = [
     {
@@ -99,7 +132,15 @@ function SalaryPage({ amount }: { amount: number }) {
     },
     {
       q: `How much of a ${money(amount)} salary goes to taxes?`,
-      a: `Around ${money(breakdown.totalTax)} per year (about ${breakdown.effectiveTaxRate}% of gross pay) between federal income tax, Social Security, and Medicare, assuming a single filer taking the standard deduction with no state income tax.`,
+      a: `Around ${money(breakdown.totalTax)} per year (about ${breakdown.effectiveTaxRate}% of gross pay) between ${year} federal income tax, Social Security, and Medicare, assuming a single filer taking the standard deduction with no state income tax.`,
+    },
+    {
+      q: `What tax bracket is a ${money(amount)} salary in?`,
+      a: `For a single filer in ${year}, ${money(amount)} minus the ${money(breakdown.standardDeduction)} standard deduction leaves ${money(breakdown.taxableIncome)} of taxable income, which puts the top dollars in the ${pct(bracket.rate)} federal bracket. Only the income above ${money(bracket.startsAtGross)} of salary is taxed at that rate, which is why the overall federal rate is much lower.`,
+    },
+    {
+      q: `What is ${money(amount)} a year per hour?`,
+      a: `About ${cents(hourly.gross)} an hour before taxes at 40 hours a week for 52 weeks (2,080 hours), or roughly ${cents(hourly.net)} an hour after estimated federal tax, Social Security and Medicare.`,
     },
     {
       q: `How much rent or mortgage can I afford on ${money(amount)} a year?`,
@@ -120,8 +161,9 @@ function SalaryPage({ amount }: { amount: number }) {
         </Link>
         <h1 className="mb-2 mt-4 text-4xl font-bold">Budget on a {money(amount)} Salary</h1>
         <p className="mb-8 text-gray-400">
-          Real take-home pay, a 50/30/20 monthly budget, and a debt payoff example for a {money(amount)} annual
-          salary.
+          A {money(amount)} salary works out to about {money(breakdown.netMonthly)} a month after {year} federal taxes,
+          or {cents(hourly.gross)} an hour before tax. Your top dollars fall in the {pct(bracket.rate)} federal
+          bracket, so each extra $1,000 you earn adds about {money(keepPerThousand)} to take-home pay.
         </p>
 
         {/* Take-home pay */}
@@ -167,13 +209,117 @@ function SalaryPage({ amount }: { amount: number }) {
             </tbody>
           </table>
           <p className="mt-4 text-xs text-gray-500">
-            Estimated using 2024 federal tax brackets for a single filer taking the standard deduction, with no state
+            Estimated using {year} federal tax brackets for a single filer taking the {money(breakdown.standardDeduction)} standard deduction, with no state
             income tax and no other deductions or credits. Your actual take-home pay will vary by filing status,
             state, and withholding elections -- use the free{" "}
             <Link href="/calculators/paycheck" className="text-emerald-400 hover:underline">
               paycheck calculator
             </Link>{" "}
             to plug in your own numbers.
+          </p>
+        </section>
+
+        {/* Paychecks and hourly */}
+        <section className="mb-8 rounded-2xl border border-gray-800 bg-[#0f172a] p-6">
+          <h2 className="mb-4 text-xl font-bold">{money(amount)} a year by paycheck and by the hour</h2>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-gray-400">
+                <th className="pb-2">Pay schedule</th>
+                <th className="pb-2 text-right">Take-home per paycheck</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-t border-gray-800">
+                <td className="py-2 text-gray-300">Weekly (52 paychecks)</td>
+                <td className="py-2 text-right font-semibold">{money(paychecks.weekly)}</td>
+              </tr>
+              <tr className="border-t border-gray-800">
+                <td className="py-2 text-gray-300">Every two weeks (26 paychecks)</td>
+                <td className="py-2 text-right font-semibold">{money(paychecks.biweekly)}</td>
+              </tr>
+              <tr className="border-t border-gray-800">
+                <td className="py-2 text-gray-300">Twice a month (24 paychecks)</td>
+                <td className="py-2 text-right font-semibold">{money(paychecks.semimonthly)}</td>
+              </tr>
+              <tr className="border-t border-gray-800">
+                <td className="py-2 text-gray-300">Monthly (12 paychecks)</td>
+                <td className="py-2 text-right font-semibold">{money(paychecks.monthly)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="mt-4 text-sm text-gray-400">
+            At 2,080 working hours a year, {money(amount)} is {cents(hourly.gross)} an hour before tax and about{" "}
+            {cents(hourly.net)} an hour after. If you&apos;re paid every two weeks, two months a year have a third
+            paycheck -- an extra {money(paychecks.biweekly)} that a monthly budget doesn&apos;t count on.
+          </p>
+        </section>
+
+        {/* Bracket, raise and 401(k) math */}
+        <section className="mb-8 rounded-2xl border border-gray-800 bg-[#0f172a] p-6">
+          <h2 className="mb-4 text-xl font-bold">Your tax bracket at {money(amount)}</h2>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="rounded-xl border border-gray-800 p-4">
+              <p className="text-sm text-gray-400">Federal bracket ({year})</p>
+              <p className="text-2xl font-bold">{pct(bracket.rate)}</p>
+              <p className="mt-1 text-xs text-gray-500">Rate on your next dollar of pay</p>
+            </div>
+            <div className="rounded-xl border border-gray-800 p-4">
+              <p className="text-sm text-gray-400">Overall tax rate</p>
+              <p className="text-2xl font-bold">{breakdown.effectiveTaxRate}%</p>
+              <p className="mt-1 text-xs text-gray-500">Federal tax + Social Security + Medicare</p>
+            </div>
+            <div className="rounded-xl border border-gray-800 p-4">
+              <p className="text-sm text-gray-400">You keep per extra $1,000</p>
+              <p className="text-2xl font-bold">{money(keepPerThousand)}</p>
+              <p className="mt-1 text-xs text-gray-500">
+                After {pct(bracket.rate)} federal and 7.65% payroll tax
+              </p>
+            </div>
+          </div>
+          <p className="mt-4 text-sm text-gray-400">
+            {roomToNextBracket !== null && bracket.nextRate !== null ? (
+              <>
+                The {pct(bracket.nextRate)} bracket starts at a salary of about{" "}
+                {money(bracket.nextStartsAtGross ?? 0)}, {money(roomToNextBracket)} above this one. A raise past that
+                point is still worth taking: only the dollars above the line are taxed at the higher rate, never the
+                whole salary.
+              </>
+            ) : (
+              <>You&apos;re in the top federal bracket; only income above that line is taxed at this rate.</>
+            )}
+          </p>
+          <p className="mt-2 text-sm text-gray-400">
+            Putting {retirement.percent}% of pay into a traditional 401(k) here is {money(retirement.monthlyContribution)}{" "}
+            a month, but take-home pay only drops by about {money(retirement.monthlyTakeHomeDrop)}, because the
+            contribution lowers your federal tax by about {money(retirement.monthlyTaxSaved)} a month. (Social Security
+            and Medicare still apply to that money.)
+          </p>
+        </section>
+
+        {/* Rent */}
+        <section className="mb-8 rounded-2xl border border-gray-800 bg-[#0f172a] p-6">
+          <h2 className="mb-4 text-xl font-bold">How much rent you can afford on {money(amount)}</h2>
+          <table className="w-full text-sm">
+            <tbody>
+              <tr className="border-t border-gray-800">
+                <td className="py-2 text-gray-300">Comfortable (25% of gross)</td>
+                <td className="py-2 text-right font-semibold">{money(rent.comfortable)}/mo</td>
+              </tr>
+              <tr className="border-t border-gray-800">
+                <td className="py-2 text-gray-300">The 30% rule</td>
+                <td className="py-2 text-right font-semibold">{money(rent.thirtyPercent)}/mo</td>
+              </tr>
+              <tr className="border-t border-gray-800">
+                <td className="py-2 text-gray-300">Landlord income check (salary of 40x rent)</td>
+                <td className="py-2 text-right font-semibold">{money(rent.landlordMax)}/mo</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="mt-4 text-sm text-gray-400">
+            The 30% rule is based on gross pay, so on take-home pay it&apos;s really {rent.thirtyPercentShareOfTakeHome}%
+            of what lands in your account each month -- before utilities, renter&apos;s insurance or a car payment. If
+            your other fixed bills are high, the 25% figure is the safer target.
           </p>
         </section>
 
@@ -251,6 +397,59 @@ function SalaryPage({ amount }: { amount: number }) {
           </p>
         </section>
 
+        {/* Emergency fund */}
+        <section className="mb-8 rounded-2xl border border-gray-800 bg-[#0f172a] p-6">
+          <h2 className="mb-4 text-xl font-bold">Emergency fund target on {money(amount)}</h2>
+          <p className="text-gray-300">
+            With needs at about {money(split.needs)} a month, three months of essentials is{" "}
+            <strong className="text-white">{money(emergencyFund.threeMonths)}</strong> and six months is{" "}
+            <strong className="text-white">{money(emergencyFund.sixMonths)}</strong>. Saving the full{" "}
+            {money(split.savingsAndDebt)} savings share each month reaches the three-month mark in about{" "}
+            {emergencyFund.monthsToThree} months.
+          </p>
+        </section>
+
+        {/* Neighbors */}
+        {neighbors.length > 0 && (
+          <section className="mb-8 rounded-2xl border border-gray-800 bg-[#0f172a] p-6">
+            <h2 className="mb-4 text-xl font-bold">Compared with nearby salaries</h2>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-gray-400">
+                  <th className="pb-2">Salary</th>
+                  <th className="pb-2 text-right">Take-home per month</th>
+                  <th className="pb-2 text-right">Difference</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...neighbors, { amount, netMonthly: breakdown.netMonthly, diffMonthly: 0 }]
+                  .sort((a, b) => a.amount - b.amount)
+                  .map((n) => (
+                    <tr key={n.amount} className="border-t border-gray-800">
+                      <td className="py-2">
+                        {n.amount === amount ? (
+                          <span className="font-semibold text-white">{money(n.amount)} (this page)</span>
+                        ) : (
+                          <Link href={`/${salarySlug(n.amount)}`} className="text-emerald-400 hover:underline">
+                            {money(n.amount)}
+                          </Link>
+                        )}
+                      </td>
+                      <td className="py-2 text-right font-semibold">{money(n.netMonthly)}</td>
+                      <td className="py-2 text-right text-gray-400">
+                        {n.diffMonthly === 0 ? "--" : `${n.diffMonthly > 0 ? "+" : "-"}${money(Math.abs(n.diffMonthly))}`}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+            <p className="mt-4 text-sm text-gray-400">
+              A $10,000 change in salary moves take-home pay by much less than $833 a month, because taxes take a
+              share of every added dollar.
+            </p>
+          </section>
+        )}
+
         {/* FAQ */}
         <section className="mb-10 rounded-2xl border border-gray-800 bg-[#0f172a] p-6">
           <h2 className="mb-4 text-xl font-bold">Frequently asked questions</h2>
@@ -303,7 +502,9 @@ function SalaryPage({ amount }: { amount: number }) {
 function DebtPage({ amount }: { amount: number }) {
   const data = getDebtPageData(amount)
   if (!data) notFound()
-  const { scenarios, minimumOnlyPayment } = data
+  const { scenarios, minimumOnlyPayment, dailyInterestAtStart, monthlyInterestAtStart, targets, rateComparison, salaryFor36 } =
+    data
+  const t36 = targets.find((t) => t.months === 36)
   const { prev, next } = nearbyAmounts(amount, DEBT_AMOUNTS)
 
   const amortizing = scenarios.filter((s) => !s.nonAmortizing)
@@ -327,6 +528,14 @@ function DebtPage({ amount }: { amount: number }) {
         ? `Paying only the estimated minimum (about ${money(minimumOnlyPayment)}/month) on ${money(amount)} at ${ASSUMED_APR}% APR would cost roughly ${money(minimumScenario.totalInterest)} in total interest over ${minimumScenario.months} months. Paying more each month cuts that total dramatically.`
         : `At a minimum-only payment, ${money(amount)} at ${ASSUMED_APR}% APR may not amortize at all -- the balance can grow instead of shrinking. Paying more than the minimum each month is what actually brings the balance down.`,
     },
+    ...(t36
+      ? [
+          {
+            q: `How much do I need to pay each month to pay off ${money(amount)} in 3 years?`,
+            a: `About ${money(t36.payment)} a month at ${ASSUMED_APR}% APR, with roughly ${money(t36.totalInterest)} in total interest. To finish in 2 years it takes about ${money(targets[1].payment)} a month; stretching to 5 years lowers it to about ${money(targets[3].payment)} but costs ${money(targets[3].totalInterest)} in interest.`,
+          },
+        ]
+      : []),
     {
       q: `What is a realistic monthly payment to pay off ${money(amount)}?`,
       a: midScenario
@@ -351,7 +560,9 @@ function DebtPage({ amount }: { amount: number }) {
         <h1 className="mb-2 mt-4 text-4xl font-bold">How to Pay Off {money(amount)} in Debt</h1>
         <p className="mb-8 text-gray-400">
           See how long it takes and how much interest you&apos;ll pay on {money(amount)} in debt, compared across
-          realistic monthly payment amounts at an assumed {ASSUMED_APR}% APR (a typical credit card rate).
+          realistic monthly payment amounts at an assumed {ASSUMED_APR}% APR (a typical credit card rate). At that
+          rate, {money(amount)} builds about {cents(dailyInterestAtStart)} of interest a day -- roughly{" "}
+          {money(monthlyInterestAtStart)} in the first month before any of your payment reaches the balance.
         </p>
 
         <section className="mb-8 overflow-x-auto rounded-2xl border border-gray-800 bg-[#0f172a] p-6">
@@ -402,6 +613,87 @@ function DebtPage({ amount }: { amount: number }) {
               debt payoff calculator
             </Link>{" "}
             to plug in your own rate and payment.
+          </p>
+        </section>
+
+        <section className="mb-8 overflow-x-auto rounded-2xl border border-gray-800 bg-[#0f172a] p-6">
+          <h2 className="mb-4 text-xl font-bold">Payment needed to be debt-free by a target date</h2>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-gray-400">
+                <th className="pb-2">Debt-free in</th>
+                <th className="pb-2 text-right">Monthly payment</th>
+                <th className="pb-2 text-right">Total interest</th>
+              </tr>
+            </thead>
+            <tbody>
+              {targets.map((t) => (
+                <tr key={t.months} className="border-t border-gray-800">
+                  <td className="py-2">
+                    {t.months / 12} year{t.months === 12 ? "" : "s"}
+                  </td>
+                  <td className="py-2 text-right font-semibold">{money(t.payment)}</td>
+                  <td className="py-2 text-right font-semibold">{money(t.totalInterest)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {t36 && (
+            <p className="mt-4 text-sm text-gray-400">
+              {salaryFor36 && salaryFor36.amount === SALARY_AMOUNTS[0] ? (
+                <>
+                  The 3-year payment of {money(t36.payment)} fits inside the 20% savings-and-debt share of the budget
+                  for even a{" "}
+                  <Link href={`/${salarySlug(salaryFor36.amount)}`} className="text-emerald-400 hover:underline">
+                    {money(salaryFor36.amount)} salary
+                  </Link>{" "}
+                  ({money(salaryFor36.savingsShare)} a month), so a 3-year plan is realistic on most incomes.
+                </>
+              ) : salaryFor36 ? (
+                <>
+                  The 3-year payment of {money(t36.payment)} fits inside the 20% savings-and-debt share of a budget
+                  starting at about a{" "}
+                  <Link href={`/${salarySlug(salaryFor36.amount)}`} className="text-emerald-400 hover:underline">
+                    {money(salaryFor36.amount)} salary
+                  </Link>{" "}
+                  ({money(salaryFor36.savingsShare)} a month). Below that, a 3-year plan means trimming wants or
+                  picking a longer target.
+                </>
+              ) : (
+                <>
+                  The 3-year payment of {money(t36.payment)} is more than the 20% savings-and-debt share of even a
+                  $150,000 salary, so most people need a longer plan, a lower rate, or both.
+                </>
+              )}
+            </p>
+          )}
+        </section>
+
+        <section className="mb-8 overflow-x-auto rounded-2xl border border-gray-800 bg-[#0f172a] p-6">
+          <h2 className="mb-4 text-xl font-bold">What a lower interest rate saves on {money(amount)}</h2>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-gray-400">
+                <th className="pb-2">APR (3-year plan)</th>
+                <th className="pb-2 text-right">Monthly payment</th>
+                <th className="pb-2 text-right">Total interest</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rateComparison.map((r) => (
+                <tr key={r.apr} className="border-t border-gray-800">
+                  <td className="py-2">
+                    {r.apr}%{r.apr === ASSUMED_APR && <span className="ml-2 text-xs text-gray-500">(assumed above)</span>}
+                  </td>
+                  <td className="py-2 text-right font-semibold">{money(r.payment)}</td>
+                  <td className="py-2 text-right font-semibold">{money(r.totalInterest)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-4 text-xs text-gray-500">
+            Lower rates usually come from a consolidation loan, a balance transfer, or asking your card issuer for a
+            reduction. Check fees and the rate after any promotional period before switching.
           </p>
         </section>
 

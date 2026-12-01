@@ -1,5 +1,17 @@
-// app/loading.tsx
+// app/components/AppLoading.tsx
 //
+// Dec 1 2026: moved here from app/loading.tsx. A loading.tsx at the root of
+// app/ wraps EVERY route in a Suspense boundary, so public pages (home,
+// pricing, the salary and debt pages, blog) were also sent to Google with
+// this "Loading..." placeholder as the first HTML, and Search Console was
+// reporting pages as "Crawled, currently not indexed". Now only the
+// signed-in sections use it: each has a one-line loading.tsx that
+// re-exports this component. Public pages render their content directly.
+//
+// Adding a new signed-in section? Give it a loading.tsx with:
+//   export { default } from "@/app/components/AppLoading"
+//
+// Original notes from app/loading.tsx:
 // Nov 29 2026 (Vince: "when I click on a tab in the side bar it takes a sec
 // or two for the page to show"). Every signed-in page is built on the server
 // from the user's own data, and without a loading screen the app showed
@@ -18,7 +30,7 @@
 // the page loads, so there is an obvious "working on it" signal in either
 // theme.
 
-export default function Loading() {
+export default function AppLoading() {
   return (
     <>
       <div className="fixed left-0 right-0 top-0 z-50 h-1 overflow-hidden md:left-64" aria-hidden="true">

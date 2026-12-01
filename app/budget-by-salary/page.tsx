@@ -2,6 +2,11 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Wallet } from "lucide-react"
 import { SALARY_AMOUNTS, salarySlug, money } from "@/lib/pseoPages"
+import { taxYearFor, taxTable } from "@/lib/salaryBudget"
+
+// Dec 1 2026: tax year is picked by date; regenerate daily so the copy
+// below moves to the next year on Jan 1.
+export const revalidate = 86400
 
 export const metadata: Metadata = {
   title: "Salary Budget Breakdowns - Take-Home Pay by Salary - Paycheck Planner",
@@ -13,6 +18,8 @@ export const metadata: Metadata = {
 }
 
 export default function BudgetBySalaryIndexPage() {
+  const year = taxYearFor()
+  const t = taxTable(year)
   return (
     <div className="min-h-screen bg-[#020617] py-12 text-white">
       <div className="mx-auto max-w-4xl px-6">
@@ -42,8 +49,8 @@ export default function BudgetBySalaryIndexPage() {
         <section className="mt-12 space-y-4 text-gray-300">
           <h2 className="text-2xl font-bold text-white">How these budgets are calculated</h2>
           <p>
-            Each page starts from the gross salary and estimates take-home pay with the 2024 IRS single-filer tax
-            brackets and standard deduction, plus Social Security (6.2% up to the annual wage cap) and Medicare
+            Each page starts from the gross salary and estimates take-home pay with the {year} IRS single-filer tax
+            brackets and the {money(t.standardDeductionSingle)} standard deduction, plus Social Security (6.2% up to the annual wage cap) and Medicare
             (1.45%). State and local income taxes, retirement contributions and health premiums are not
             included, so your real paycheck will usually be somewhat smaller.
           </p>
