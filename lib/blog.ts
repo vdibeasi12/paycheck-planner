@@ -889,6 +889,88 @@ Every number in these messages is projected from the paychecks, bills, debts and
 
 As always, if something looks off, use the feedback button in the app. We read every message.`,
   },
+  {
+    slug: "2027-tax-brackets-paycheck-change",
+    title: "2027 Tax Brackets: How Much Will Your Paycheck Change in January?",
+    category: "Paychecks",
+    relatedCalculator: "paycheck",
+    excerpt:
+      "The IRS has released the 2027 tax brackets. For most single filers, take-home pay goes up by a few dollars per paycheck -- and above about $185,000 it can actually go down. Here are the real numbers by salary.",
+    publishedAt: "2026-12-01",
+    content: `The IRS released its 2027 inflation adjustments on November 5, and the headlines are all about higher brackets and a bigger standard deduction. Both are true. But if you're wondering what it does to the paycheck that lands in January, the honest answer for most people is: a few dollars.
+
+Below are the new brackets, the change in take-home pay at common salaries, the one group whose pay goes *down*, and the things that will move your January paycheck far more than the brackets will.
+
+## The 2027 federal tax brackets
+
+The rates are the same seven as 2026 -- 10% through 37%. What moved are the income thresholds, which rise with inflation so a cost-of-living raise doesn't push you into a higher bracket.
+
+| Rate | Single, 2026 | Single, 2027 | Married filing jointly, 2027 |
+|---|---|---|---|
+| 10% | up to $12,400 | up to $12,800 | up to $25,600 |
+| 12% | to $50,400 | to $52,025 | to $104,050 |
+| 22% | to $105,700 | to $109,125 | to $218,250 |
+| 24% | to $201,775 | to $208,325 | to $416,650 |
+| 32% | to $256,225 | to $264,550 | to $529,100 |
+| 35% | to $640,600 | to $661,375 | to $793,650 |
+| 37% | above $640,600 | above $661,375 | above $793,650 |
+
+These are brackets on *taxable* income -- what's left after the standard deduction.
+
+## The standard deduction goes up too
+
+- **Single:** $16,600, up from $16,100
+- **Married filing jointly:** $33,200, up from $32,200
+- **Head of household:** $24,925, up from $24,150
+
+The Child Tax Credit also rises to $2,300 per child for 2027, up $100. That one shows up when you file, not in each paycheck.
+
+## How much more you'll take home, by salary
+
+Here's the change in yearly take-home pay going from 2026 to 2027 at the same salary, for a single filer taking the standard deduction. It includes federal income tax, Social Security and Medicare. State tax and benefit deductions are left out, since they vary by person.
+
+| Salary | Change per year | Per biweekly paycheck |
+|---|---|---|
+| $30,000 to $60,000 | +$68 | +$2.62 |
+| $75,000 to $100,000 | +$280 | +$10.77 |
+| $125,000 | +$344 | +$13.23 |
+| $150,000 | +$359 | +$13.81 |
+| $200,000 | -$125 | -$4.81 |
+
+That's it. For someone earning $50,000, the 2027 adjustments are worth about $5.67 a month. The brackets moved to keep up with prices, so this is mostly about not falling behind rather than getting ahead.
+
+Want the full picture at your income -- take-home per paycheck, your bracket, rent you can afford and a 50/30/20 budget? See the [budget by salary](/budget-by-salary) pages, from [$30,000](/budget-on-30000-salary) and [$50,000](/budget-on-50000-salary) to [$100,000](/budget-on-100000-salary) and [$150,000](/budget-on-150000-salary). They switch to the 2027 figures automatically on January 1.
+
+## Why some high earners take home less in 2027
+
+Social Security tax (6.2%) only applies up to a yearly wage cap. That cap rises from **$184,500 in 2026 to $192,300 in 2027**. If you earn above $184,500, up to $7,800 more of your pay is subject to Social Security tax -- as much as $483.60 more for the year.
+
+At $200,000, that extra Social Security tax is larger than the federal income tax savings from the new brackets, so take-home pay drops by about $125 for the year. Most of it shows up late in the year, after you would have crossed the 2026 cap.
+
+## When you'll see the change
+
+The new withholding usually shows up on your first paycheck dated in 2027, once your employer's payroll system loads the IRS withholding tables for the new year. Compare your first January pay stub with your last December stub. The difference should be small -- if it's large, something else changed.
+
+## What will actually change your January paycheck more
+
+The bracket adjustment is the smallest change most people will see in January. These are usually bigger:
+
+1. **A raise.** A 3% raise on $60,000 is $1,800 a year. In the 12% bracket, you keep about $1,446 of it before state tax -- more than 20 times the bracket adjustment.
+2. **New benefit elections.** Open enrollment changes to health premiums, an HSA, or your 401(k) percentage take effect in January. Raising a 401(k) contribution by 1% on $60,000 lowers take-home by less than $600 a year, because it also lowers your income tax.
+3. **State tax changes.** Many states adjust their own brackets and rates for the new year.
+4. **Your W-4.** If you got married, had a child or started a second job in 2026, an updated W-4 can change withholding far more than the brackets do.
+
+## A five-minute January checklist
+
+- **Compare stubs.** Put your last 2026 pay stub next to your first 2027 stub and find every line that changed.
+- **Update your budget.** Rebuild your paycheck budget from the new net pay, not last year's.
+- **Give the difference a job.** Even $10 a paycheck is $260 a year -- decide now whether it goes to savings or debt, before it disappears into everyday spending.
+- **Count your paychecks.** If you're paid every two weeks, check which months of 2027 have three paydays with the [biweekly budget calculator](/calculators/biweekly-budget).
+
+For a step-by-step guide to rebuilding your budget after any pay change, see [What to do when your pay changes](/university/paychecks/what-to-do-when-your-pay-changes) in Paycheck Planner University. To estimate your own January take-home pay, use the free [paycheck calculator](/calculators/paycheck).
+
+*Figures assume a single filer taking the standard deduction with no other income, credits or pre-tax deductions, and do not include state or local tax. Tax figures are from IRS Rev. Proc. 2025-32 (2026) and Rev. Proc. 2026-35 (2027); Social Security wage bases are from the Social Security Administration. This is general information, not tax advice.*`,
+  },
 ]
 
 export function getAllPosts(): BlogPost[] {

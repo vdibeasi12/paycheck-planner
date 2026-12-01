@@ -5,6 +5,8 @@ import { ArrowLeft } from "lucide-react"
 import LessonComplete from "./lesson-client"
 import { getCourse, getLesson, getRelatedCalculatorSlug, UNIVERSITY_COURSES } from "@/lib/university"
 import { getCalculatorMeta } from "@/lib/calculators"
+import { getLessonExtra } from "@/lib/lessonExtras"
+import FaqSchema from "@/app/components/FaqSchema"
 
 export function generateStaticParams() {
   return UNIVERSITY_COURSES.flatMap((c) => c.lessons.map((l) => ({ course: c.slug, lesson: l.slug })))
@@ -43,6 +45,7 @@ export default async function LessonPage({
 
   const relatedCalcSlug = getRelatedCalculatorSlug(course.slug, lesson.slug)
   const relatedCalc = relatedCalcSlug ? getCalculatorMeta(relatedCalcSlug) : undefined
+  const extra = getLessonExtra(course.slug, lesson.slug)
 
   return (
     <div className="min-h-screen bg-[#020617] py-12 text-white">
@@ -59,6 +62,38 @@ export default async function LessonPage({
         </p>
         <h1 className="mb-4 text-3xl font-bold">{lesson.title}</h1>
         <p className="mb-8 whitespace-pre-line leading-relaxed text-gray-300">{lesson.content}</p>
+
+        {/* Dec 1 2026: takeaways, a worked example and FAQs per lesson
+            (lib/lessonExtras.ts), server-rendered so each lesson carries
+            enough specific, useful text to stand on its own in search. */}
+        {extra && (
+          <div className="mb-8 space-y-6">
+            <FaqSchema items={extra.faqs} />
+            <section className="rounded-2xl border border-gray-800 bg-[#0f172a] p-6">
+              <h2 className="mb-3 text-lg font-bold text-white">Key takeaways</h2>
+              <ul className="list-disc space-y-2 pl-5 text-gray-300">
+                {extra.takeaways.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </section>
+            <section>
+              <h2 className="mb-2 text-lg font-bold text-white">Example: {extra.example.title}</h2>
+              <p className="leading-relaxed text-gray-300">{extra.example.body}</p>
+            </section>
+            <section>
+              <h2 className="mb-3 text-lg font-bold text-white">Common questions</h2>
+              <div className="space-y-4">
+                {extra.faqs.map((f) => (
+                  <div key={f.q}>
+                    <h3 className="font-semibold text-white">{f.q}</h3>
+                    <p className="mt-1 text-sm text-gray-400">{f.a}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
 
         <LessonComplete courseSlug={course.slug} lessonSlug={lesson.slug} />
 

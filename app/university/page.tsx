@@ -127,6 +127,41 @@ export default async function UniversityPage() {
           })}
         </div>
 
+        {/* Dec 1 2026: every lesson listed with its summary, server-rendered.
+            Gives the hub real text and links every lesson directly, so
+            crawlers reach every lesson without depending on course pages. */}
+        <section className="mt-12">
+          <h2 className="mb-2 text-2xl font-bold">Every lesson, by course</h2>
+          <p className="mb-6 text-gray-400">
+            Each lesson takes about five minutes and ends with key takeaways, a worked example with real numbers, and
+            answers to common questions.
+          </p>
+          <div className="space-y-8">
+            {courses.map((course) => (
+              <div key={course.slug}>
+                <h3 className="mb-3 text-lg font-semibold text-white">
+                  <Link href={`/university/${course.slug}`} className="hover:text-emerald-300">
+                    {course.title}
+                  </Link>
+                </h3>
+                <ol className="space-y-3">
+                  {course.lessons.map((l, i) => (
+                    <li key={l.slug} className="text-sm">
+                      <Link
+                        href={`/university/${course.slug}/${l.slug}`}
+                        className="font-medium text-emerald-400 hover:underline"
+                      >
+                        {i + 1}. {l.title}
+                      </Link>
+                      <p className="mt-0.5 text-gray-400">{l.summary}</p>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <UniversitySignupForm source="university-page" />
       </div>
     </div>

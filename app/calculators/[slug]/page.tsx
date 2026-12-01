@@ -4,6 +4,8 @@ import { notFound } from "next/navigation"
 import { CALCULATORS, getCalculatorMeta } from "@/lib/calculators"
 import { getAllPosts } from "@/lib/blog"
 import { getLesson } from "@/lib/university"
+import { getCalculatorGuide } from "@/lib/calculatorGuides"
+import FaqSchema from "@/app/components/FaqSchema"
 import PaycheckCalculator from "@/app/components/calculators/PaycheckCalculator"
 import FiftyThirtyTwentyCalculator from "@/app/components/calculators/FiftyThirtyTwentyCalculator"
 import BiweeklyBudgetCalculator from "@/app/components/calculators/BiweeklyBudgetCalculator"
@@ -52,6 +54,7 @@ export default async function CalculatorPage({
   const meta = getCalculatorMeta(slug)
   const Component = COMPONENTS[slug]
   if (!meta || !Component) notFound()
+  const guide = getCalculatorGuide(slug)
 
   // Reverse of the link added on each blog post (see app/blog/[slug]/page.tsx)
   // -- posts that point readers to this calculator also get linked back from
@@ -78,6 +81,51 @@ export default async function CalculatorPage({
         <p className="mb-8 text-gray-400">{meta.description}</p>
 
         <Component />
+
+        {/* Dec 1 2026: server-rendered guide (lib/calculatorGuides.ts) so the
+            page has real, page-specific text for search engines and for
+            people who want to know how the number is worked out. */}
+        {guide && (
+          <div className="mt-10 space-y-8 text-gray-300">
+            <FaqSchema items={guide.faqs} />
+            <section>
+              <h2 className="mb-3 text-2xl font-bold text-white">How the {meta.shortTitle.toLowerCase()} calculator works</h2>
+              <div className="space-y-3 leading-relaxed">
+                {guide.howItWorks.map((p) => (
+                  <p key={p.slice(0, 40)}>{p}</p>
+                ))}
+              </div>
+            </section>
+            <section className="rounded-2xl border border-gray-800 bg-[#0f172a] p-6">
+              <h2 className="mb-3 text-xl font-bold text-white">{guide.example.title}</h2>
+              <ul className="list-disc space-y-1 pl-5 text-sm">
+                {guide.example.lines.map((l) => (
+                  <li key={l}>{l}</li>
+                ))}
+              </ul>
+              <p className="mt-3 font-semibold text-white">{guide.example.result}</p>
+            </section>
+            <section>
+              <h2 className="mb-3 text-xl font-bold text-white">Tips</h2>
+              <ul className="list-disc space-y-2 pl-5">
+                {guide.tips.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </section>
+            <section>
+              <h2 className="mb-3 text-xl font-bold text-white">Frequently asked questions</h2>
+              <div className="space-y-5">
+                {guide.faqs.map((f) => (
+                  <div key={f.q}>
+                    <h3 className="font-semibold text-white">{f.q}</h3>
+                    <p className="mt-1 text-sm text-gray-400">{f.a}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
 
         <div className="mt-10 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-6 text-center">
           <p className="font-semibold text-white">Want this handled automatically every paycheck?</p>
