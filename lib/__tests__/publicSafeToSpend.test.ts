@@ -99,5 +99,29 @@ check(previousPayday("2027-03-30", "monthly") === "2027-01-30", "monthly anchor 
   check(buildPublicIncome({ balance: 0, paycheck: 100, frequency: "biweekly", nextPayday: "", bills: [] }, today).length === 0, "no payday: no income rows")
 }
 
+// 7. The worked example in the blog post "How Much Can I Spend Before
+// Payday?" (lib/blog.ts, how-much-can-i-spend-before-payday). Jan 20 2027,
+// $2,000, $1,650 biweekly next on Jan 26; phone $80 on the 25th, car $350 on
+// the 28th, rent $1,400 on the 1st. Tightest day Feb 1 at $1,820.
+{
+  const r = computePublicSafeToSpend({
+    balance: 2000,
+    paycheck: 1650,
+    frequency: "biweekly",
+    nextPayday: "2027-01-26",
+    bills: [
+      { name: "Phone", amount: 80, dueDay: 25 },
+      { name: "Car payment", amount: 350, dueDay: 28 },
+      { name: "Rent", amount: 1400, dueDay: 1 },
+    ],
+    today: new Date(2027, 0, 20),
+  })
+  check(r.safeToSpend === 1820, `blog example: 1820 (got ${r.safeToSpend})`)
+  check(r.lowestDate === "2027-02-01", `blog example: tightest day Feb 1 (got ${r.lowestDate})`)
+  check(r.incomeThroughLowest === 1650 && r.outflowThroughLowest === 1830, "blog example: $2,000 + $1,650 - $1,830 = $1,820")
+  const balances = (r.timeline?.events ?? []).slice(0, 5).map((e) => e.balanceAfter)
+  check(JSON.stringify(balances) === JSON.stringify([1920, 3570, 3220, 1820, 3470]), `blog example table balances (got ${balances})`)
+}
+
 console.log(`publicSafeToSpend: ${passed} passed, ${failed} failed`)
 if (failed > 0) process.exit(1)
