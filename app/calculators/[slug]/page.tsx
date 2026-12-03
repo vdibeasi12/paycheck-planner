@@ -13,8 +13,10 @@ import DebtPayoffCalculator from "@/app/components/calculators/DebtPayoffCalcula
 import SavingsGoalCalculator from "@/app/components/calculators/SavingsGoalCalculator"
 import MonthlyBudgetCalculator from "@/app/components/calculators/MonthlyBudgetCalculator"
 import EmergencyFundCalculator from "@/app/components/calculators/EmergencyFundCalculator"
+import SafeToSpendCalculator from "@/app/components/calculators/SafeToSpendCalculator"
 
 const COMPONENTS: Record<string, React.ComponentType> = {
+  "safe-to-spend": SafeToSpendCalculator,
   paycheck: PaycheckCalculator,
   "50-30-20-budget": FiftyThirtyTwentyCalculator,
   "biweekly-budget": BiweeklyBudgetCalculator,

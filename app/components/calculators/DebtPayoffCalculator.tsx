@@ -1,48 +1,18 @@
 "use client"
 
 import { useState } from "react"
+import { simulateDebtPayoff } from "@/lib/debtPayoffSimple"
+import ShareResultButton from "@/app/components/calculators/ShareResultButton"
+import { debtPayoffCard, monthKey, parseMonthKey, shareQuery } from "@/lib/shareCards"
 
 function money(n: number): string {
   if (!isFinite(n)) return "--"
   return n.toLocaleString("en-US", { style: "currency", currency: "USD" })
 }
 
-type Result = {
-  months: number
-  totalInterest: number
-  totalPaid: number
-  neverPaysOff: boolean
-}
-
-function simulate(balance: number, apr: number, payment: number): Result {
-  if (balance <= 0 || payment <= 0) {
-    return { months: 0, totalInterest: 0, totalPaid: 0, neverPaysOff: false }
-  }
-  const monthlyRate = apr / 100 / 12
-  let remaining = balance
-  let totalInterest = 0
-  let months = 0
-  const MAX_MONTHS = 600 // 50 years -- a sane cap so a too-low payment doesn't loop forever
-
-  while (remaining > 0 && months < MAX_MONTHS) {
-    const interest = remaining * monthlyRate
-    if (payment <= interest) {
-      // Payment doesn't even cover interest -- balance never shrinks.
-      return { months: 0, totalInterest: 0, totalPaid: 0, neverPaysOff: true }
-    }
-    remaining = remaining + interest - payment
-    totalInterest += interest
-    months++
-  }
-
-  const finalRemaining = Math.max(0, remaining)
-  return {
-    months,
-    totalInterest,
-    totalPaid: balance + totalInterest - finalRemaining,
-    neverPaysOff: months >= MAX_MONTHS && remaining > 0,
-  }
-}
+// Dec 2 2026: the simulation moved to lib/debtPayoffSimple.ts so the share
+// card (app/api/share-card) can recompute the exact same answer.
+const simulate = simulateDebtPayoff
 
 export default function DebtPayoffCalculator() {
   const [balance, setBalance] = useState("")
@@ -52,6 +22,17 @@ export default function DebtPayoffCalculator() {
   const result = simulate(parseFloat(balance) || 0, parseFloat(apr) || 0, parseFloat(payment) || 0)
   const years = Math.floor(result.months / 12)
   const remMonths = result.months % 12
+
+  // Dec 2 2026: shareable result card. Built from the raw inputs with the
+  // same functions the image route uses, so the two always match.
+  const startKey = monthKey(new Date())
+  const shareValues = {
+    balance: parseFloat(balance) || 0,
+    apr: parseFloat(apr) || 0,
+    payment: parseFloat(payment) || 0,
+  }
+  const shareCard = debtPayoffCard({ ...shareValues, start: parseMonthKey(startKey)! })
+  const shareQ = shareQuery("debt-payoff", { ...shareValues, start: startKey })
 
   return (
     <div className="space-y-6">
@@ -110,6 +91,11 @@ export default function DebtPayoffCalculator() {
           </p>
           <p className="mt-2 text-sm text-gray-400">Total interest paid: {money(result.totalInterest)}</p>
           <p className="text-sm text-gray-400">Total paid: {money(result.totalPaid)}</p>
+          {shareCard && (
+            <div className="mt-4">
+              <ShareResultButton card={shareCard} query={shareQ} />
+            </div>
+          )}
         </div>
       )}
 

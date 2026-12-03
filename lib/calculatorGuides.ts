@@ -19,6 +19,50 @@ export type CalculatorGuide = {
 }
 
 export const CALCULATOR_GUIDES: Record<string, CalculatorGuide> = {
+  // Dec 2 2026. The example below is pinned by
+  // lib/__tests__/publicSafeToSpend.test.ts (Test 1) -- change both together.
+  "safe-to-spend": {
+    howItWorks: [
+      "Your bank balance is not what you can spend. Some of it is already promised to bills that come out before your next paycheck arrives. This calculator puts your balance, your paychecks and your bills on one calendar for the next two months and walks it day by day.",
+      "Every paycheck is added on the day it lands and every bill is subtracted on the day it's due. Safe to spend is the lowest your balance gets along the way. Spend more than that today and some bill on that tightest day won't clear. Spend that much or less and every bill still gets paid on time.",
+      "Your balance is taken as of today, so a bill due today or earlier is treated as already paid and is not subtracted again. When a bill and a paycheck land on the same day, the bill is counted first, because you can't count on the deposit posting before the payment. This is the same calculation the Paycheck Planner app runs for your real accounts.",
+    ],
+    example: {
+      title: "Example: $1,200 in checking on the 2nd of the month",
+      lines: [
+        "Paid $1,650 every two weeks, next paycheck on the 4th",
+        "Rent of $1,100 already came out on the 1st",
+        "Phone $80 on the 3rd, car payment $350 on the 10th, electric $120 on the 15th",
+        "On the 3rd the phone bill takes the balance to $1,120 -- the lowest it gets before the paycheck lands",
+      ],
+      result: "Safe to spend: $1,120. Anything more and the phone bill on the 3rd would bounce.",
+    },
+    tips: [
+      "Use the balance your bank shows as available right now, not the one from your last statement.",
+      "Add minimum payments on cards and loans as bills -- they come out of checking just like rent.",
+      "If the answer is negative, that's the gap to close before the tightest day, not the whole month. Moving one due date or one payment can fix it.",
+      "Check again after every payday. The number changes as paychecks land and bills clear.",
+    ],
+    faqs: [
+      {
+        q: "Why isn't safe to spend just my balance minus my bills?",
+        a: "Because paychecks land in between. Subtracting a whole month of bills from today's balance ignores the paycheck coming Friday and makes the number look worse than it is. Looking at the lowest point on the calendar counts both.",
+      },
+      {
+        q: "What does my tightest day mean?",
+        a: "It's the day your balance is projected to be at its lowest -- usually just before a paycheck, right after a big bill. Whatever you spend today has to still be covered on that day.",
+      },
+      {
+        q: "Does this include savings?",
+        a: "No. It only looks at your checking balance, your paychecks and the bills paid from checking. Money you keep in savings stays out of it.",
+      },
+      {
+        q: "Is my information saved?",
+        a: "No. Everything stays in your browser and nothing is sent anywhere. Create a free Paycheck Planner account if you want it saved and kept up to date.",
+      },
+    ],
+  },
+
   paycheck: {
     howItWorks: [
       "Enter the gross pay for one paycheck and how often you're paid. The calculator first takes out your pre-tax deductions (401(k), HSA and similar) as a percentage of gross, because those come out before income tax is figured.",

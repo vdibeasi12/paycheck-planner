@@ -18,6 +18,20 @@ export type CalculatorMeta = {
 }
 
 export const CALCULATORS: CalculatorMeta[] = [
+  // Dec 2 2026: first on purpose. Safe to Spend is the app's signature
+  // number; this is the free, no-signup way to see it.
+  {
+    slug: "safe-to-spend",
+    title: "Safe to Spend Calculator",
+    shortTitle: "Safe to Spend",
+    description: "See how much you can spend before your next paycheck without missing a bill.",
+    seoDescription:
+      "Free safe to spend calculator -- enter your checking balance, paycheck and bills to see how much you can spend until payday without overdrawing or missing a bill.",
+    relatedLessons: [
+      { course: "budgeting", lesson: "why-paycheck-based-budgeting-works" },
+      { course: "budgeting", lesson: "building-your-first-paycheck-budget" },
+    ],
+  },
   {
     slug: "paycheck",
     title: "Paycheck Calculator",
