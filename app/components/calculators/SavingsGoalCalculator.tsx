@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import ShareResultButton from "@/app/components/calculators/ShareResultButton"
+import { monthKey, parseMonthKey, savingsGoalCard, shareQuery } from "@/lib/shareCards"
 
 function money(n: number): string {
   if (!isFinite(n)) return "--"
@@ -33,6 +35,12 @@ export default function SavingsGoalCalculator() {
 
   const monthlyNum = parseFloat(monthlyAmount) || 0
   const monthsNeeded = monthlyNum > 0 ? Math.ceil(remaining / monthlyNum) : 0
+
+  // Dec 2 2026: shareable result card for the "monthly amount" answer.
+  const startKey = monthKey(new Date())
+  const shareValues = { goal: goalNum, saved: currentNum, monthly: monthlyNum }
+  const shareCard = mode === "byAmount" ? savingsGoalCard({ ...shareValues, start: parseMonthKey(startKey)! }) : null
+  const shareQ = shareQuery("savings-goal", { ...shareValues, start: startKey })
 
   return (
     <div className="space-y-6">
@@ -126,6 +134,11 @@ export default function SavingsGoalCalculator() {
             <p className="mt-2 text-sm text-gray-400">
               {remaining > 0 ? `${money(remaining)} left to save` : "Goal already reached"}
             </p>
+            {shareCard && (
+              <div className="mt-4">
+                <ShareResultButton card={shareCard} query={shareQ} />
+              </div>
+            )}
           </>
         )}
       </div>

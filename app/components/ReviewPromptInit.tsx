@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 import { isNativeApp } from "@/lib/platform"
 import { supabase } from "@/lib/supabase/client"
-import { hasHitReviewMoment } from "@/lib/reviewPrompt"
+import { hasHitReviewMoment, localDateOf, accountAgeDays } from "@/lib/reviewPrompt"
 
 /**
  * Mounted once at the app root for logged-in users (see app/layout.tsx),
@@ -11,8 +11,10 @@ import { hasHitReviewMoment } from "@/lib/reviewPrompt"
  * no-op on the web.
  *
  * Task #23: ask for an App Store / Play Store review after a genuine value
- * moment -- 3 paycheck (income) sources added, or a savings goal fully
- * funded (see lib/reviewPrompt.ts) -- never immediately after install, and
+ * moment -- 3 paycheck (income) sources added, a savings goal fully
+ * funded, or (Dec 2 2026) a working plan plus a return visit on a later day
+ * at least 3 days after signup (see lib/reviewPrompt.ts) -- never
+ * immediately after install, and
  * only ever once per account (profiles.review_prompt_shown_at).
  *
  * requestReview() is a request, not a guarantee: iOS and Android both
@@ -39,22 +41,39 @@ export default function ReviewPromptInit() {
 
         const { data: profile } = await supabase
           .from("profiles")
-          .select("review_prompt_shown_at")
+          .select("review_prompt_shown_at, last_active_date")
           .eq("id", user.id)
           .maybeSingle()
         if (cancelled || !profile || profile.review_prompt_shown_at) return
 
-        const [{ count: incomeCount }, { data: goalRows }] = await Promise.all([
-          supabase.from("income").select("id", { count: "exact", head: true }).eq("user_id", user.id),
-          supabase.from("financial_goals").select("current_amount, target_amount").eq("user_id", user.id),
-        ])
+        const [{ count: incomeCount }, { data: goalRows }, { count: billCount }, { count: debtCount }] =
+          await Promise.all([
+            supabase.from("income").select("id", { count: "exact", head: true }).eq("user_id", user.id),
+            supabase.from("financial_goals").select("current_amount, target_amount").eq("user_id", user.id),
+            supabase.from("bills").select("id", { count: "exact", head: true }).eq("user_id", user.id),
+            supabase.from("debts").select("id", { count: "exact", head: true }).eq("user_id", user.id),
+          ])
         if (cancelled) return
 
         const anyGoalCompleted = (goalRows || []).some(
           (g: any) => Number(g.target_amount) > 0 && Number(g.current_amount) >= Number(g.target_amount)
         )
 
-        if (!hasHitReviewMoment({ incomeCount: incomeCount || 0, anyGoalCompleted })) return
+        // Dec 2 2026: "set up and came back" (see lib/reviewPrompt.ts).
+        const signupDate = user.created_at ? localDateOf(user.created_at) : null
+        const lastActive: string | null = (profile as any).last_active_date ?? null
+        const returnedOnLaterDay = !!(signupDate && lastActive && lastActive > signupDate)
+
+        if (
+          !hasHitReviewMoment({
+            incomeCount: incomeCount || 0,
+            anyGoalCompleted,
+            obligationCount: (billCount || 0) + (debtCount || 0),
+            accountAgeDays: user.created_at ? accountAgeDays(user.created_at) : 0,
+            returnedOnLaterDay,
+          })
+        )
+          return
 
         await supabase
           .from("profiles")

@@ -125,6 +125,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
                 <p><Link href="/ai-chat" className="hover:text-white transition">AI Chat</Link></p>
                 <p><Link href="/whats-new" className="hover:text-white transition">What&apos;s New</Link></p>
                 <p><Link href="/calculators" className="hover:text-white transition">Calculators</Link></p>
+                <p><Link href="/calculators/safe-to-spend" className="hover:text-white transition">Safe to Spend Calculator</Link></p>
               </div>
             </div>
 
