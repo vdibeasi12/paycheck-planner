@@ -971,6 +971,104 @@ For a step-by-step guide to rebuilding your budget after any pay change, see [Wh
 
 *Figures assume a single filer taking the standard deduction with no other income, credits or pre-tax deductions, and do not include state or local tax. Tax figures are from IRS Rev. Proc. 2025-32 (2026) and Rev. Proc. 2026-35 (2027); Social Security wage bases are from the Social Security Administration. This is general information, not tax advice.*`,
   },
+  // Dec 2 2026. Search-intent companion to the free Safe to Spend calculator
+  // (/calculators/safe-to-spend). The worked example is pinned by
+  // lib/__tests__/publicSafeToSpend.test.ts (Test 7) -- change both together.
+  {
+    slug: "how-much-can-i-spend-before-payday",
+    title: "How Much Can I Spend Before Payday? A Simple Way to Know",
+    category: "Budgeting",
+    relatedCalculator: "safe-to-spend",
+    excerpt:
+      "Your bank balance isn't what you can spend -- part of it is already promised to bills. Here's how to find the real number, with a worked example and the one day that decides it.",
+    publishedAt: "2026-12-03",
+    content: `You check your bank app and see $2,000. Can you spend $300 this weekend? Maybe. It depends on what has to come out of that $2,000 before your next paycheck lands -- and on one specific day most people never think about.
+
+Here's how to find the number you can actually spend, why the two usual shortcuts get it wrong, and a worked example you can copy.
+
+## Your balance isn't your spending money
+
+Some of the money in checking is already spoken for. Rent, the car payment, the phone bill, card minimums -- if any of them come out before your next paycheck, that money isn't really yours to spend, even though it's sitting in the account today.
+
+What you can safely spend is what's left after every bill that hits before more money arrives. The tricky part is that bills and paychecks don't land in a neat order.
+
+## The two shortcuts, and why both miss
+
+Most people use one of two rules of thumb.
+
+**Shortcut 1: balance minus the bills due before payday.** Subtract whatever is due between now and your next paycheck, and spend the rest. This is close, but it ignores bills that land *just after* payday that your next paycheck can't fully cover on its own -- like rent due a few days later.
+
+**Shortcut 2: balance minus every bill this month.** Subtract the whole month's bills from today's balance. This feels responsible, but it counts a month of bills against zero income. The paycheck coming Friday is real money, and leaving it out makes your situation look far worse than it is.
+
+One is too optimistic and the other is too pessimistic. The real answer is in between, and it comes from looking at a calendar instead of a total.
+
+## Find your tightest day
+
+Put everything on a calendar for the next few weeks:
+
+1. **Start with today's balance.** Use the available balance your bank shows right now.
+2. **Add each paycheck on the day it lands.**
+3. **Subtract each bill on the day it's due.** Include minimum payments on cards and loans -- they come out of checking just like rent.
+4. **Track the running balance day by day.**
+5. **Find the lowest point.** That low point is your tightest day, and the balance on that day is what's safe to spend today.
+
+Why the lowest point? Whatever you spend today comes out of every day after it. If you spend more than the balance on your tightest day, the bill on that day won't clear. Spend that much or less, and every bill still gets paid on time.
+
+One rule for ties: if a bill and a paycheck land on the same day, count the bill first. You can't be sure the deposit posts before the payment, so assuming the bill goes first can only ever make the number safer.
+
+## A worked example
+
+Say it's January 20, and here's the situation:
+
+- **Checking balance:** $2,000
+- **Paycheck:** $1,650 every two weeks, next one on January 26
+- **Phone:** $80 on the 25th
+- **Car payment:** $350 on the 28th
+- **Rent:** $1,400 on the 1st
+
+Walk the calendar:
+
+| Date | What happens | Balance |
+|---|---|---|
+| Jan 20 | Today | $2,000 |
+| Jan 25 | Phone -$80 | $1,920 |
+| Jan 26 | Paycheck +$1,650 | $3,570 |
+| Jan 28 | Car payment -$350 | $3,220 |
+| Feb 1 | Rent -$1,400 | **$1,820** |
+| Feb 9 | Paycheck +$1,650 | $3,470 |
+
+The lowest point is **$1,820 on February 1**, the day rent comes out. That's what's safe to spend today.
+
+Now compare the shortcuts:
+
+- **Balance minus bills before payday:** $2,000 - $80 = **$1,920**. Spend that, and on February 1 you're $100 short on rent.
+- **Balance minus the whole month:** $2,000 - $80 - $350 - $1,400 = **$170**. Spend only that, and you're leaving $1,650 on the table for no reason.
+
+The calendar answer, $1,820, is the only one that's both safe and honest. It also checks out: $2,000 + $1,650 of pay - $1,830 of bills through February 1 = $1,820.
+
+## Let the calculator do the walking
+
+Doing this by hand once is worth it -- you'll never look at your balance the same way. Doing it every week gets old fast.
+
+The free [Safe to Spend calculator](/calculators/safe-to-spend) does exactly this: enter your balance, your paycheck, your next payday and your bills, and it walks the next two months, finds your tightest day and shows a breakdown that adds up to the answer. No signup, and nothing you type is saved.
+
+## If the number comes out negative
+
+A negative answer doesn't mean the whole month is broken. It means one day is short, and it tells you exactly how short and when. A few ways to close the gap:
+
+- **Move a due date.** Many lenders and utilities will move a due date to a few days after payday if you ask. One call can fix a recurring short day for good.
+- **Pay one bill early.** If a bill lands right before payday every month, paying it from the previous paycheck can smooth the gap.
+- **Hold off on extra payments.** Paying extra on a card is great -- but not if it leaves rent short. Pay extra after your tightest day has passed.
+- **Cut spending only until the tightest day.** You don't have to tighten up all month, just until the low point is behind you.
+
+## The habit that makes it stick
+
+Your safe-to-spend number changes every time a paycheck lands or a bill clears, so the best time to check it is right after payday -- before the new money starts to feel like extra money.
+
+If you'd rather not redo the math each time, [Paycheck Planner](/signup) keeps your Safe to Spend number current as bills and paychecks come in, and it's included on the free plan. For the bigger picture on budgeting around your pay schedule, see [why paycheck-based budgeting works](/university/budgeting/why-paycheck-based-budgeting-works) and [building your first paycheck budget](/university/budgeting/building-your-first-paycheck-budget) in Paycheck Planner University, or read [how to budget a biweekly paycheck around monthly bills](/blog/budgeting-biweekly-paycheck-monthly-bills).
+
+*This is general information to help you plan, not financial advice. Bank processing times vary, so leave yourself a small cushion if your account has little room to spare.*`,
+  },
 ]
 
 export function getAllPosts(): BlogPost[] {

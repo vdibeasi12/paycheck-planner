@@ -778,3 +778,33 @@ html[data-theme="light"] {
 :where(html[data-theme="light"]) .hover\:text-amber-50:hover { color: var(--pp-amb50); }
 :where(html[data-theme="light"]) .hover\:text-amber-100:hover { color: var(--pp-amb100); }
 :where(html[data-theme="light"]) .placeholder\:text-gray-500::placeholder, :where(html[data-theme="light"]) .placeholder-gray-500::placeholder { color: #94a3b8; }
+
+/* Dec 2 2026: blog posts in light mode. The post body uses Tailwind
+   Typography's prose-invert (light text for the dark default), and nothing
+   in the light layer above remapped it, so every post read as pale grey on
+   white with invisible white headings. These put dark text back for light
+   mode only; dark mode is untouched. Specificity (html[attr] + class) beats
+   both .prose-invert and the prose-headings:/prose-strong:/prose-a: variants
+   on app/blog/[slug]/page.tsx. */
+html[data-theme="light"] .prose-invert {
+  --tw-prose-body: #334155;
+  --tw-prose-headings: #0f172a;
+  --tw-prose-lead: #475569;
+  --tw-prose-links: #047857;
+  --tw-prose-bold: #0f172a;
+  --tw-prose-counters: #64748b;
+  --tw-prose-bullets: #94a3b8;
+  --tw-prose-hr: #e2e8f0;
+  --tw-prose-quotes: #0f172a;
+  --tw-prose-quote-borders: #cbd5e1;
+  --tw-prose-captions: #64748b;
+  --tw-prose-code: #0f172a;
+  --tw-prose-th-borders: #cbd5e1;
+  --tw-prose-td-borders: #e2e8f0;
+}
+html[data-theme="light"] .prose-invert :where(h1, h2, h3, h4, strong, b, th) {
+  color: #0f172a;
+}
+html[data-theme="light"] .prose-invert :where(a) {
+  color: #047857;
+}
