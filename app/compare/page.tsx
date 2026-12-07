@@ -39,6 +39,39 @@ export default function CompareIndexPage() {
           ))}
         </div>
 
+        {/* Dec 7 2026: the hub was ~95 words of real text, one of the pages
+            Search Console left "Crawled - currently not indexed." This adds a
+            plain summary of who each app suits, read from the same
+            lib/comparisons.ts entries the detail pages use, so it can't drift. */}
+        <section className="mt-12">
+          <h2 className="mb-3 text-2xl font-bold">Which app fits which person</h2>
+          <p className="mb-6 text-gray-400">
+            The right budgeting app depends on how you think about money. Some people want to sort every dollar into
+            categories each month. Others mainly want to know whether this paycheck covers the bills due before the
+            next one, and when their debt will be gone. Here is the short version of each comparison.
+          </p>
+          <div className="space-y-4">
+            {COMPARISONS.map((c) => (
+              <div key={c.slug} className="rounded-2xl border border-gray-800 bg-[#0f172a] p-6">
+                <h3 className="font-semibold text-white">
+                  {c.name} or Paycheck Planner?
+                </h3>
+                <p className="mt-2 text-sm text-gray-300">
+                  <span className="font-semibold text-white">Choose {c.name} if you are: </span>
+                  {c.bestForCompetitor}
+                </p>
+                <p className="mt-2 text-sm text-gray-300">
+                  <span className="font-semibold text-white">Choose Paycheck Planner if you are: </span>
+                  {c.bestForPaycheckPlanner}
+                </p>
+                <Link href={`/compare/${c.slug}`} className="mt-3 inline-block text-sm font-semibold text-emerald-400 hover:underline">
+                  Full Paycheck Planner vs. {c.name} comparison
+                </Link>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <Link
           href="/best-budgeting-apps-paycheck-to-paycheck"
           className="mt-8 flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-6 transition hover:border-emerald-500/50"

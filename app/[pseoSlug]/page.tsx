@@ -26,6 +26,18 @@ import {
   getDebtPageData,
   money,
 } from "@/lib/pseoPages"
+import {
+  isFeaturedSalary,
+  isFeaturedDebt,
+  featuredSalaryContent,
+  featuredDebtContent,
+  type FeaturedContent,
+} from "@/lib/pseoFeatured"
+
+// Dec 7 2026: only six of these pages are offered to Google (see
+// lib/pseoFeatured.ts). The rest stay live for visitors and keep passing
+// link value (follow), but are kept out of the index and the sitemap.
+const NOINDEX_FOLLOW: Metadata["robots"] = { index: false, follow: true }
 
 // Dec 1 2026: the tax figures are picked by date (lib/salaryBudget.ts
 // taxYearFor). These pages currently render per request (the root layout
@@ -58,6 +70,7 @@ export async function generateMetadata({
         ? `${money(salaryAmount)} a year is about ${monthly} a month after ${year} federal tax, Social Security and Medicare (${cents(d.hourly.gross)}/hour gross). See the ${pct(d.bracket.rate)} bracket math, rent you can afford, a 50/30/20 budget and paycheck amounts.`
         : undefined,
       alternates: { canonical: `/${pseoSlug}` },
+      ...(isFeaturedSalary(salaryAmount) ? {} : { robots: NOINDEX_FOLLOW }),
     }
   }
 
@@ -71,6 +84,7 @@ export async function generateMetadata({
         ? `Paying off ${money(debtAmount)} in 3 years at ${ASSUMED_APR}% APR takes about ${money(t36.payment)}/month and ${money(t36.totalInterest)} in interest. Compare payoff time by payment, the payment for 1-5 years, and what a lower rate saves.`
         : undefined,
       alternates: { canonical: `/${pseoSlug}` },
+      ...(isFeaturedDebt(debtAmount) ? {} : { robots: NOINDEX_FOLLOW }),
     }
   }
 
@@ -104,6 +118,24 @@ function FaqSchema({ items }: { items: Array<{ q: string; a: string }> }) {
   )
 }
 
+function FeaturedSections({ content }: { content: FeaturedContent | null }) {
+  if (!content) return null
+  return (
+    <>
+      {content.sections.map((section) => (
+        <section key={section.heading} className="mb-8">
+          <h2 className="mb-3 text-2xl font-bold">{section.heading}</h2>
+          {section.paragraphs.map((p, i) => (
+            <p key={i} className="mb-3 leading-relaxed text-gray-300">
+              {p}
+            </p>
+          ))}
+        </section>
+      ))}
+    </>
+  )
+}
+
 function SalaryPage({ amount }: { amount: number }) {
   const data = getSalaryPageData(amount)
   if (!data) notFound()
@@ -124,6 +156,7 @@ function SalaryPage({ amount }: { amount: number }) {
   } = data
   const { prev, next } = nearbyAmounts(amount, SALARY_AMOUNTS)
   const year = breakdown.taxYear
+  const featured = featuredSalaryContent(data)
 
   const faqs = [
     {
@@ -151,6 +184,7 @@ function SalaryPage({ amount }: { amount: number }) {
       a: `Following the 50/30/20 rule (50% needs, 30% wants, 20% savings and extra debt payments) on take-home pay, that's about ${money(split.savingsAndDebt)} per month toward savings and debt on a ${money(amount)} salary.`,
     },
   ]
+  faqs.push(...(featured?.faqs ?? []))
 
   return (
     <div className="min-h-screen bg-[#020617] py-12 text-white">
@@ -165,6 +199,8 @@ function SalaryPage({ amount }: { amount: number }) {
           or {cents(hourly.gross)} an hour before tax. Your top dollars fall in the {pct(bracket.rate)} federal
           bracket, so each extra $1,000 you earn adds about {money(keepPerThousand)} to take-home pay.
         </p>
+
+        <FeaturedSections content={featured} />
 
         {/* Take-home pay */}
         <section className="mb-8 rounded-2xl border border-gray-800 bg-[#0f172a] p-6">
@@ -506,6 +542,7 @@ function DebtPage({ amount }: { amount: number }) {
     data
   const t36 = targets.find((t) => t.months === 36)
   const { prev, next } = nearbyAmounts(amount, DEBT_AMOUNTS)
+  const featured = featuredDebtContent(data)
 
   const amortizing = scenarios.filter((s) => !s.nonAmortizing)
   const minimumScenario = scenarios.find((s) => s.monthlyPayment === minimumOnlyPayment)
@@ -549,6 +586,7 @@ function DebtPage({ amount }: { amount: number }) {
         : `Yes -- a higher monthly payment always reduces both the payoff time and the total interest paid. See the table above for the exact tradeoff at ${money(amount)}.`,
     },
   ]
+  faqs.push(...(featured?.faqs ?? []))
 
   return (
     <div className="min-h-screen bg-[#020617] py-12 text-white">
@@ -564,6 +602,8 @@ function DebtPage({ amount }: { amount: number }) {
           rate, {money(amount)} builds about {cents(dailyInterestAtStart)} of interest a day -- roughly{" "}
           {money(monthlyInterestAtStart)} in the first month before any of your payment reaches the balance.
         </p>
+
+        <FeaturedSections content={featured} />
 
         <section className="mb-8 overflow-x-auto rounded-2xl border border-gray-800 bg-[#0f172a] p-6">
           <h2 className="mb-4 text-xl font-bold">Payoff time by monthly payment</h2>

@@ -4,6 +4,8 @@ import { notFound } from "next/navigation"
 import { marked } from "marked"
 import { Calculator, ArrowRight } from "lucide-react"
 import { getAllPosts, getPostBySlug } from "@/lib/blog"
+import { courseSlugForBlogCategory } from "@/lib/relatedContent"
+import { getCourse } from "@/lib/university"
 import { getCalculatorMeta } from "@/lib/calculators"
 import BlogSubscribeForm from "@/app/components/BlogSubscribeForm"
 
@@ -66,6 +68,10 @@ export default async function BlogPostPage({
   const relatedPosts = getAllPosts()
     .filter((p) => p.slug !== post.slug && p.category === post.category)
     .slice(0, 3)
+  // Dec 7 2026: point each post at the University course on the same subject
+  // (lib/relatedContent.ts), so the blog and the lessons link both ways.
+  const courseSlug = courseSlugForBlogCategory(post.category)
+  const relatedCourse = courseSlug ? getCourse(courseSlug) : undefined
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -154,6 +160,32 @@ export default async function BlogPostPage({
                   <p className="mt-1 text-sm text-gray-400">{p.excerpt}</p>
                 </Link>
               ))}
+            </div>
+          </div>
+        )}
+
+        {relatedCourse && !relatedCourse.comingSoon && relatedCourse.lessons.length > 0 && (
+          <div className="mt-10">
+            <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
+              Free course: {relatedCourse.title}
+            </p>
+            <div className="rounded-xl border border-gray-800 bg-[#0f172a] p-4">
+              <p className="text-sm text-gray-400">{relatedCourse.description}</p>
+              <ul className="mt-3 space-y-1 text-sm">
+                {relatedCourse.lessons.slice(0, 3).map((l) => (
+                  <li key={l.slug}>
+                    <Link href={`/university/${relatedCourse.slug}/${l.slug}`} className="text-emerald-400 hover:underline">
+                      {l.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href={`/university/${relatedCourse.slug}`}
+                className="mt-3 inline-block text-sm font-semibold text-white hover:underline"
+              >
+                See all {relatedCourse.lessons.length} lessons
+              </Link>
             </div>
           </div>
         )}

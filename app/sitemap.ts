@@ -2,7 +2,8 @@ import type { MetadataRoute } from "next"
 import { getAllPosts } from "@/lib/blog"
 import { CALCULATORS } from "@/lib/calculators"
 import { UNIVERSITY_COURSES } from "@/lib/university"
-import { SALARY_AMOUNTS, DEBT_AMOUNTS, salarySlug, debtSlug } from "@/lib/pseoPages"
+import { salarySlug, debtSlug } from "@/lib/pseoPages"
+import { FEATURED_SALARY_AMOUNTS, FEATURED_DEBT_AMOUNTS } from "@/lib/pseoFeatured"
 import { COMPARISONS } from "@/lib/comparisons"
 
 // Only genuinely public, indexable marketing pages belong here. Anything
@@ -13,7 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const base = "https://paycheckplanner.ai"
   // Fixed date, not new Date(): a lastmod that changes on every deploy is one
   // Google learns to ignore. Bump this when public page content changes.
-  const now = new Date("2026-11-29T00:00:00Z")
+  const now = new Date("2026-12-07T00:00:00Z")
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: `${base}/`, lastModified: now, changeFrequency: "weekly", priority: 1.0 },
@@ -81,17 +82,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }))
   )
 
-  // Programmatic budget/debt-payoff pages (Task #24). Add an amount to
-  // lib/pseoPages.ts's SALARY_AMOUNTS/DEBT_AMOUNTS and it's indexable here
-  // automatically.
-  const salaryPseoPages: MetadataRoute.Sitemap = SALARY_AMOUNTS.map((amount) => ({
+  // Programmatic budget/debt-payoff pages (Task #24). Dec 7 2026: only the
+  // six featured amounts (lib/pseoFeatured.ts) are offered to Google; the
+  // other amounts are noindex and deliberately left out of the sitemap.
+  const salaryPseoPages: MetadataRoute.Sitemap = FEATURED_SALARY_AMOUNTS.map((amount) => ({
     url: `${base}/${salarySlug(amount)}`,
     lastModified: now,
     changeFrequency: "yearly",
     priority: 0.6,
   }))
 
-  const debtPseoPages: MetadataRoute.Sitemap = DEBT_AMOUNTS.map((amount) => ({
+  const debtPseoPages: MetadataRoute.Sitemap = FEATURED_DEBT_AMOUNTS.map((amount) => ({
     url: `${base}/${debtSlug(amount)}`,
     lastModified: now,
     changeFrequency: "yearly",

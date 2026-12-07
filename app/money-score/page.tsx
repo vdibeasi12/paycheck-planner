@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import MoneyScoreQuizClient from "./quiz-client"
+import QuizAbout from "./QuizAbout"
 
 export const metadata: Metadata = {
   title: "The Money Quiz -- Free 2-Minute Quiz",
@@ -24,5 +25,12 @@ export const metadata: Metadata = {
 }
 
 export default function MoneyScorePage() {
-  return <MoneyScoreQuizClient />
+  return (
+    <div className="bg-[#020617]">
+      <MoneyScoreQuizClient />
+      {/* Dec 7 2026: server-rendered explanation so the page has real text for
+          search (it was 34 words). See QuizAbout.tsx. */}
+      <QuizAbout />
+    </div>
+  )
 }
