@@ -4,6 +4,7 @@ import { notFound } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
 import LessonComplete from "./lesson-client"
 import { getCourse, getLesson, getRelatedCalculatorSlug, UNIVERSITY_COURSES } from "@/lib/university"
+import { relatedPostsForLesson } from "@/lib/relatedContent"
 import { getCalculatorMeta } from "@/lib/calculators"
 import { getLessonExtra } from "@/lib/lessonExtras"
 import FaqSchema from "@/app/components/FaqSchema"
@@ -45,6 +46,8 @@ export default async function LessonPage({
 
   const relatedCalcSlug = getRelatedCalculatorSlug(course.slug, lesson.slug)
   const relatedCalc = relatedCalcSlug ? getCalculatorMeta(relatedCalcSlug) : undefined
+  // Dec 7 2026: blog posts on the same subject (lib/relatedContent.ts).
+  const relatedPosts = relatedPostsForLesson(course.slug, idx)
   const extra = getLessonExtra(course.slug, lesson.slug)
 
   return (
@@ -108,6 +111,24 @@ export default async function LessonPage({
             </div>
             <span className="shrink-0 text-emerald-400">&rarr;</span>
           </Link>
+        )}
+
+        {relatedPosts.length > 0 && (
+          <div className="mt-8">
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">Related reading</h2>
+            <div className="space-y-3">
+              {relatedPosts.map((p) => (
+                <Link
+                  key={p.slug}
+                  href={`/blog/${p.slug}`}
+                  className="block rounded-xl border border-gray-800 bg-[#0f172a] p-4 transition hover:border-gray-700"
+                >
+                  <p className="font-semibold text-white">{p.title}</p>
+                  <p className="mt-1 text-sm text-gray-400">{p.excerpt}</p>
+                </Link>
+              ))}
+            </div>
+          </div>
         )}
 
         <div className="mt-10 flex items-center justify-between border-t border-gray-800 pt-6 text-sm">

@@ -5,6 +5,14 @@ import { CALCULATORS, getCalculatorMeta } from "@/lib/calculators"
 import { getAllPosts } from "@/lib/blog"
 import { getLesson } from "@/lib/university"
 import { getCalculatorGuide } from "@/lib/calculatorGuides"
+import { FEATURED_SALARY_AMOUNTS, FEATURED_DEBT_AMOUNTS } from "@/lib/pseoFeatured"
+import { salarySlug, debtSlug, money } from "@/lib/pseoPages"
+
+// Dec 7 2026: the six indexable salary/debt guides (lib/pseoFeatured.ts) had
+// only 1-4 internal links each. Each calculator that answers the same
+// question now points at them as worked examples.
+const SALARY_EXAMPLE_CALCS = new Set(["paycheck", "50-30-20-budget", "biweekly-budget", "monthly-budget", "safe-to-spend"])
+const DEBT_EXAMPLE_CALCS = new Set(["debt-payoff", "emergency-fund"])
 import FaqSchema from "@/app/components/FaqSchema"
 import PaycheckCalculator from "@/app/components/calculators/PaycheckCalculator"
 import FiftyThirtyTwentyCalculator from "@/app/components/calculators/FiftyThirtyTwentyCalculator"
@@ -142,6 +150,26 @@ export default async function CalculatorPage({
             Try Paycheck Planner free
           </Link>
         </div>
+
+        {(SALARY_EXAMPLE_CALCS.has(meta.slug) || DEBT_EXAMPLE_CALCS.has(meta.slug)) && (
+          <div className="mt-10">
+            <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">Worked examples</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {(SALARY_EXAMPLE_CALCS.has(meta.slug)
+                ? FEATURED_SALARY_AMOUNTS.map((a) => ({ href: `/${salarySlug(a)}`, label: `Budget on a ${money(a)} salary` }))
+                : FEATURED_DEBT_AMOUNTS.map((a) => ({ href: `/${debtSlug(a)}`, label: `Paying off ${money(a)} in debt` }))
+              ).map((x) => (
+                <Link
+                  key={x.href}
+                  href={x.href}
+                  className="block rounded-xl border border-gray-800 bg-[#0f172a] p-4 text-sm font-semibold text-white transition hover:border-gray-700"
+                >
+                  {x.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
 
         {relatedLessons.length > 0 && (
           <div className="mt-10">
