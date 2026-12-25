@@ -4,6 +4,7 @@ import { useEffect } from "react"
 import { supabase } from "@/lib/supabase/client"
 import { isNativeApp } from "@/lib/platform"
 import { configureIAP, loginIAPUser, logoutIAPUser } from "@/lib/iap"
+import { resolveAppLink, shouldFollowAppLink } from "@/lib/appDeepLink"
 
 /**
  * Mounted once at the app root (see app/layout.tsx). Runs ONLY inside the
@@ -121,8 +122,53 @@ export default function NativeInit() {
         }
       }
 
+      // Dec 25 2026: "open this screen" links, e.g.
+      // com.dibeasi.paycheckplanner://open/challenge (an App Store In-App
+      // Event needs one). Entirely separate from the auth callback above:
+      // resolveAppLink() returns null for anything that is not an open link
+      // to a screen on its fixed list (see lib/appDeepLink.ts), and
+      // handleAuthUrl ignores anything that is not the auth callback, so each
+      // URL is acted on by at most one of the two.
+      //
+      // sessionStorage, not a variable: the shell loads this app from a
+      // remote URL, so every full page load re-runs this effect and reads the
+      // same launch URL back. The marker has to outlive the page (so we do
+      // not drag the user back to the event screen on every later load) but
+      // not the process (so the next launch from an event works) -- which is
+      // exactly sessionStorage's lifetime in the webview.
+      const FOLLOWED_KEY = "pp:app-link-followed"
+      const handleAppLink = (url: string | undefined | null, source: "open" | "launch") => {
+        const destination = resolveAppLink(url)
+        if (!url || !destination) return
+        let alreadyFollowed: string | null = null
+        try {
+          alreadyFollowed = window.sessionStorage.getItem(FOLLOWED_KEY)
+        } catch {
+          /* storage unavailable: fall through and treat as not yet followed */
+        }
+        const follow = shouldFollowAppLink({
+          source,
+          url,
+          destination,
+          currentPath: window.location.pathname,
+          alreadyFollowed,
+        })
+        try {
+          window.sessionStorage.setItem(FOLLOWED_KEY, url)
+        } catch {
+          /* see above */
+        }
+        if (!follow) return
+        // Hard navigation for the same reason as the auth callback above: on
+        // a cold start the root layout has only just rendered "/", and a
+        // protected destination needs middleware to run (it sends a
+        // signed-out user to /login) rather than a client-side route change.
+        window.location.href = destination
+      }
+
       const handle = await App.addListener("appUrlOpen", ({ url }) => {
         handleAuthUrl(url)
+        handleAppLink(url, "open")
       })
 
       if (cancelled) {
@@ -139,6 +185,7 @@ export default function NativeInit() {
         const launch = await App.getLaunchUrl()
         if (!cancelled && launch?.url) {
           handleAuthUrl(launch.url)
+          handleAppLink(launch.url, "launch")
         }
       } catch {
         /* getLaunchUrl isn't available on every platform/version; the live
