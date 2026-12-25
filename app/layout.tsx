@@ -43,10 +43,19 @@ const inter = Inter({
 export const metadata: Metadata = {
   metadataBase: new URL("https://paycheckplanner.ai"),
   title: "Paycheck Planner - Budget by Paycheck & Pay Off Debt Faster",
-  description: "Plan every paycheck: map bills to each payday, see what is safe to spend, and get a real debt-free date. Free to start on the web and Android.",
+  description: "Plan every paycheck: map bills to each payday, see what is safe to spend, and get a real debt-free date. Free to start on the web, iPhone and Android.",
   keywords: ["debt payoff", "financial planning", "debt calculator", "bill tracker", "AI financial advisor"],
   authors: [{ name: "DiBeasi Global Investments LLC" }],
   creator: "DiBeasi Global Investments LLC",
+  // Dec 25 2026: Smart App Banner. Emits the apple-itunes-app meta tag, which
+  // makes Safari on iPhone/iPad show Apple's own "Open / View in App Store"
+  // strip at the top of every page -- an install prompt for every iPhone
+  // visitor the site already gets, with no layout of ours to maintain. Safari
+  // only: Chrome, Android and desktop ignore the tag, and the native app's
+  // WKWebView does not render it, so people already in the app never see it.
+  itunes: {
+    appId: "6802859732",
+  },
   // Self-referencing canonical for EVERY page, resolved per route. Next.js
   // resolves a "./" canonical against the current pathname, so /about gets
   // https://paycheckplanner.ai/about, / gets https://paycheckplanner.ai, and
@@ -67,7 +76,7 @@ export const metadata: Metadata = {
     // fixed Aug 26 2026 so the tab title, search snippet, and social share
     // card all say the same thing instead of drifting into two brand lines.
     title: "Paycheck Planner - Budget by Paycheck & Pay Off Debt Faster",
-    description: "Plan every paycheck: map bills to each payday, see what is safe to spend, and get a real debt-free date. Free to start on the web and Android.",
+    description: "Plan every paycheck: map bills to each payday, see what is safe to spend, and get a real debt-free date. Free to start on the web, iPhone and Android.",
     // "./" resolves per route like the canonical above, so a shared /about
     // or /blog link no longer reports og:url as the homepage.
     url: "./",

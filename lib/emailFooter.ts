@@ -15,8 +15,24 @@
 // the token column (added in the notification_preferences_unsubscribe_token
 // migration).
 
+// appLine() -- Dec 25 2026. One "get the app" line carried by every email
+// that already ends in addressLine(), so the whole list sees the iPhone and
+// Android apps without touching a single template. /app picks the right store
+// from the device that opens it; s=email keeps these taps separate from the
+// site's own buttons in the app_link_opened event and in Apple's campaign
+// report.
+export function appLine(): string {
+  return (
+    '<p style="margin:8px 0 0;font-size:12px;color:#6b7280;">' +
+    "Paycheck Planner is on iPhone and Android. " +
+    '<a style="color:#6b7280;" href="https://paycheckplanner.ai/app?s=email">Get the app</a>' +
+    "</p>"
+  )
+}
+
 export function addressLine(): string {
   return (
+    appLine() +
     '<p style="margin:8px 0 0;font-size:11px;color:#6b7280;">' +
     "Paycheck Planner, 360 W Schick Rd Ste 23 #2076, Bloomingdale, IL 60108" +
     "</p>"

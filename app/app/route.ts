@@ -1,5 +1,6 @@
 import { NextResponse, after } from "next/server"
 import { track } from "@/lib/track"
+import { appStoreUrlFor } from "@/lib/appStoreLink"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -30,6 +31,13 @@ const PLAY_URL = "https://play.google.com/store/apps/details?id=com.dibeasi.payc
 // storefront. Empty string would mean "not live" and fall back to the site.
 const APP_STORE_URL = "https://apps.apple.com/app/id6802859732"
 
+// Dec 25 2026: Apple campaign links (see lib/appStoreLink.ts). The provider
+// token is the numeric "pt" value shown by the campaign link generator in App
+// Store Connect (Analytics -> Acquisition -> Campaigns -> Generate Campaign
+// Link). It is not a secret. Set it as APP_STORE_PROVIDER_TOKEN in Vercel.
+// Unset, the App Store URL goes out exactly as it did before.
+const APP_STORE_PROVIDER_TOKEN = process.env.APP_STORE_PROVIDER_TOKEN || ""
+
 // Where an iPhone goes while the App Store build is not out. Sending them to
 // the Play Store would be actively useless, so they get the site, which runs
 // fine in mobile Safari and is the honest answer to "can I use this on my
@@ -56,16 +64,18 @@ export async function GET(req: Request) {
   // The QR code and any bare /app link carry no store param and keep
   // choosing by device, which is the whole point of the code.
   const store = (url.searchParams.get("store") || "").toLowerCase()
+  const source = url.searchParams.get("s") || "unknown"
+  const iosUrl = appStoreUrlFor(APP_STORE_URL, APP_STORE_PROVIDER_TOKEN, source)
 
   if (store === "ios" && APP_STORE_URL) {
     platform = "ios"
-    target = APP_STORE_URL
+    target = iosUrl
   } else if (store === "play") {
     platform = "android"
     target = PLAY_URL
   } else if (isIOS(ua)) {
     platform = "ios"
-    target = APP_STORE_URL || new URL(IOS_FALLBACK, url.origin).toString()
+    target = iosUrl || new URL(IOS_FALLBACK, url.origin).toString()
   } else {
     platform = /android/.test(ua) ? "android" : "other"
     target = PLAY_URL
@@ -78,7 +88,6 @@ export async function GET(req: Request) {
   // gone out, and keeps the serverless function alive to finish it instead of
   // it being killed mid-write the way a bare un-awaited promise would be.
   // track() swallows its own failures (see lib/track.ts) either way.
-  const source = url.searchParams.get("s") || "unknown"
   after(async () => {
     // Lets a specific code be attributed later without minting new URLs:
     // /app?s=footer, /app?s=homepage, /app?s=flyer.
