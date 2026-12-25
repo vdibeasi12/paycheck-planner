@@ -61,11 +61,10 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
               them) via a pure CSS breakpoint, since JS-based native-app
               detection wasn't reliably matching what's actually being tested
               against. Only ever shows on desktop/tablet-width web.
-              Google Play is live -- badge and QR both link to the real
-              listing. The App Store badge stays "coming soon" until iOS is
-              actually submitted; swap it for the official "Download on the
-              App Store" badge asset (per Apple's brand guidelines) at that
-              point. Skipped entirely on the homepage -- see isHomepage
+              Both stores are live (iOS since Dec 23 2026). Each button names
+              its store and passes ?store= so it opens that store on any
+              device; the QR code carries no store and lets /app pick by
+              phone. Skipped entirely on the homepage -- see isHomepage
               above -- since the homepage already pitches the app with its
               own dedicated section. */}
           {!isHomepage && !inNativeApp && (
@@ -74,22 +73,21 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
               <div className="text-center md:text-left">
                 <h3 className="text-lg font-bold text-white">Get the Paycheck Planner app</h3>
                 <p className="mt-1 text-sm text-gray-400">
-                  Available now on Google Play. Coming soon to the App Store.
+                  Available on the App Store and Google Play.
                 </p>
                 <div className="mt-4 flex flex-col items-center gap-3 sm:flex-row md:items-start">
-                  <a href="/app?s=footer"
+                  <a href="/app?s=footer&store=play"
                     className="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-black px-4 py-2 text-sm text-gray-200 transition hover:border-gray-500"
                   >
                     <span className="text-xs text-gray-400">Get it on</span>
                     <span className="font-semibold">Google Play</span>
                   </a>
-                  <span
-                    className="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-black px-4 py-2 text-sm text-gray-200 opacity-70"
-                    title="Coming soon to the App Store"
+                  <a href="/app?s=footer&store=ios"
+                    className="inline-flex items-center gap-2 rounded-lg border border-gray-700 bg-black px-4 py-2 text-sm text-gray-200 transition hover:border-gray-500"
                   >
-                    <span className="text-xs text-gray-500">Download on the</span>
+                    <span className="text-xs text-gray-400">Download on the</span>
                     <span className="font-semibold">App Store</span>
-                  </span>
+                  </a>
                 </div>
               </div>
 
@@ -104,7 +102,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
                 >
                   <AppQrCode className="h-36 w-36" />
                 </div>
-                <p className="mt-2 text-xs text-gray-500">Scan to download</p>
+                <p className="mt-2 text-xs text-gray-500">Scan with iPhone or Android</p>
               </div>
             </div>
           </div>

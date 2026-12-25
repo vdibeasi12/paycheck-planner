@@ -24,10 +24,10 @@ export default function StructuredData() {
         "@type": "SoftwareApplication",
         name: "Paycheck Planner",
         applicationCategory: "FinanceApplication",
-        operatingSystem: "Web, Android",
+        operatingSystem: "Web, iOS, Android",
         url: "https://paycheckplanner.ai",
         description:
-          "Plan every paycheck: map bills to each payday, see what is safe to spend, and get a real debt-free date. Free to start on the web and Android.",
+          "Plan every paycheck: map bills to each payday, see what is safe to spend, and get a real debt-free date. Free to start on the web, iPhone and Android.",
         offers: {
           "@type": "Offer",
           price: "0",

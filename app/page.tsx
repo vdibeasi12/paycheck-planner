@@ -375,21 +375,25 @@ export default function HomePage() {
               <div className="pt-1">
                 <p className="text-base font-semibold text-white">{t('home.mobileScanTitle')}</p>
                 <p className="mt-1.5 text-sm text-gray-400 max-w-[230px]">{t('home.mobileScanDesc')}</p>
-                <p className="mt-4 text-sm text-gray-500">{t('home.mobileAppStoreSoon')}</p>
+                <p className="mt-4 text-sm text-gray-500">{t('home.mobileBothStores')}</p>
               </div>
             </div>
 
             <div className="flex flex-wrap gap-3.5 md:hidden">
               <a
-                href="/app?s=homepage"
+                href="/app?s=homepage&store=ios"
+                onClick={() => trackCta('app_store_hero')}
+                className="flex items-center gap-2.5 border border-gray-700 rounded-xl px-5 py-3 text-sm text-gray-200 hover:border-gray-500 transition"
+              >
+                &#9654; {t('home.mobileAppStore')}
+              </a>
+              <a
+                href="/app?s=homepage&store=play"
                 onClick={() => trackCta('google_play_hero')}
                 className="flex items-center gap-2.5 border border-gray-700 rounded-xl px-5 py-3 text-sm text-gray-200 hover:border-gray-500 transition"
               >
                 &#9654; {t('home.mobileGooglePlay')}
               </a>
-              <span className="flex items-center gap-2.5 border border-gray-700 rounded-xl px-5 py-3 text-sm text-gray-500 opacity-60">
-                {t('home.mobileAppStoreSoon')}
-              </span>
             </div>
           </div>
 
