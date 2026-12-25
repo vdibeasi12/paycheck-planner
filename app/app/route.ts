@@ -23,10 +23,12 @@ export const dynamic = "force-dynamic"
 //      that does not. See app/components/AppQrCode.tsx.
 const PLAY_URL = "https://play.google.com/store/apps/details?id=com.dibeasi.paycheckplanner"
 
-// TO SHIP iOS: put the App Store listing URL here. That is the whole change --
-// every QR code and link already in the wild starts working for iPhone users
-// the moment it deploys. Empty string means "not live yet."
-const APP_STORE_URL = ""
+// Dec 24 2026: the iOS app is live (App Store ID 6802859732, listed as
+// "Paycheck Planner: Debt & Bills"), so this is now set and every QR code and
+// link already in the wild sends iPhone users to the listing. The URL has no
+// country segment on purpose: Apple redirects it to the visitor's own
+// storefront. Empty string would mean "not live" and fall back to the site.
+const APP_STORE_URL = "https://apps.apple.com/app/id6802859732"
 
 // Where an iPhone goes while the App Store build is not out. Sending them to
 // the Play Store would be actively useless, so they get the site, which runs
@@ -48,7 +50,20 @@ export async function GET(req: Request) {
   let target: string
   let platform: string
 
-  if (isIOS(ua)) {
+  // ?store=ios / ?store=play: a button that NAMES a store must open that
+  // store, whatever device clicked it. Without this, "Get it on Google Play"
+  // clicked on a Mac (which isIOS() treats as Apple) opened the App Store.
+  // The QR code and any bare /app link carry no store param and keep
+  // choosing by device, which is the whole point of the code.
+  const store = (url.searchParams.get("store") || "").toLowerCase()
+
+  if (store === "ios" && APP_STORE_URL) {
+    platform = "ios"
+    target = APP_STORE_URL
+  } else if (store === "play") {
+    platform = "android"
+    target = PLAY_URL
+  } else if (isIOS(ua)) {
     platform = "ios"
     target = APP_STORE_URL || new URL(IOS_FALLBACK, url.origin).toString()
   } else {
@@ -67,7 +82,7 @@ export async function GET(req: Request) {
   after(async () => {
     // Lets a specific code be attributed later without minting new URLs:
     // /app?s=footer, /app?s=homepage, /app?s=flyer.
-    await track("app_link_opened", { metadata: { platform, source } })
+    await track("app_link_opened", { metadata: { platform, source, store: store || "auto" } })
   })
 
   // 307, not 308: the destination is decided per request from the User-Agent,

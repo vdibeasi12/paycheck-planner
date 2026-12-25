@@ -28,6 +28,9 @@ export type BlogPost = {
   // -> signup) on the post page. Omit when no calculator is a natural fit;
   // the post page falls back to a generic "browse all calculators" link.
   relatedCalculator?: string
+  // Show the "Get the app" card (QR code on desktop, store buttons on a
+  // phone) right under the article. See app/components/GetAppCard.tsx.
+  showAppCard?: boolean
 }
 
 export const POSTS: BlogPost[] = [
@@ -1068,6 +1071,59 @@ Your safe-to-spend number changes every time a paycheck lands or a bill clears, 
 If you'd rather not redo the math each time, [Paycheck Planner](/signup) keeps your Safe to Spend number current as bills and paychecks come in, and it's included on the free plan. For the bigger picture on budgeting around your pay schedule, see [why paycheck-based budgeting works](/university/budgeting/why-paycheck-based-budgeting-works) and [building your first paycheck budget](/university/budgeting/building-your-first-paycheck-budget) in Paycheck Planner University, or read [how to budget a biweekly paycheck around monthly bills](/blog/budgeting-biweekly-paycheck-monthly-bills).
 
 *This is general information to help you plan, not financial advice. Bank processing times vary, so leave yourself a small cushion if your account has little room to spare.*`,
+  },
+  {
+    slug: "paycheck-planner-iphone-app-store",
+    title: "Paycheck Planner Is Now on iPhone: Download It From the App Store",
+    category: "Paychecks",
+    relatedCalculator: "paycheck",
+    showAppCard: true,
+    excerpt:
+      "The Paycheck Planner app is live on the App Store for iPhone and iPad, alongside Google Play. Scan one code and it opens the right store for your phone.",
+    publishedAt: "2026-12-24",
+    content: `Paycheck Planner is now on the App Store. If you have an iPhone or an iPad, you can install the app today. It has been on Google Play since July, so the app is now available on both.
+
+## How to get it
+
+**From a computer:** scan the code at the bottom of this page with your phone's camera. The same code works for both kinds of phone -- an iPhone opens the App Store, an Android phone opens Google Play.
+
+**From your phone:** tap one of these.
+
+- [Download on the App Store](/app?s=blog-post&store=ios) (iPhone and iPad)
+- [Get it on Google Play](/app?s=blog-post&store=play) (Android)
+
+Or search the store for **Paycheck Planner: Debt & Bills**. That is the name on the listing in both stores.
+
+## What you need
+
+- An iPhone or iPad running iOS 15 or later
+- The app is free to download, and the Free plan does not need a card
+
+## One account, every device
+
+Sign in with the same account you use on the web and everything is already there: your paychecks, bills, debts and balances. Change something on your phone and it shows up on your computer, and the other way around.
+
+New to Paycheck Planner? You can create your account in the app.
+
+## What is in the app
+
+The app is the full planner, not a cut-down version:
+
+- **Safe to Spend** -- what you can spend today without shorting a bill before payday
+- **Paycheck Shield** -- which paycheck could come up short, while there is still time to fix it
+- **Plan Drift** -- what changed in your plan since your last payday
+- **Bills and debts** mapped to each paycheck, with your payoff plan
+- **Push notifications** for payday, a short paycheck five days out, and debt milestones
+
+Safe to Spend, Paycheck Shield and Plan Drift are all on the Free plan. The [Pricing](/pricing) page lists what each plan includes.
+
+## Upgrading on iPhone
+
+If you upgrade inside the iPhone app, the subscription goes through your Apple ID, and you manage or cancel it in your App Store subscriptions. A plan you already bought on the web carries over when you sign in -- you do not need to buy it again.
+
+## Tell us what you think
+
+If something looks off on your phone, use the feedback button in the app. We read every message. And if the app is useful to you, a rating in the App Store helps other people find it.`,
   },
 ]
 
