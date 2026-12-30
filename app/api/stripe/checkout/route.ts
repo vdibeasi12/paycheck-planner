@@ -89,6 +89,11 @@ export async function POST(req: Request) {
       client_reference_id: user.id,
       metadata,
       subscription_data: { metadata },
+      // Shows Stripe's own "Add promotion code" field on the hosted checkout
+      // page (Dec 30 2026, for the Uneed launch deal). Only codes that exist
+      // as active promotion codes in the Stripe dashboard are accepted, so
+      // this exposes nothing until a code is created there.
+      allow_promotion_codes: true,
     })
 
     // Fires once a real Stripe Checkout Session exists -- the "Checkout
