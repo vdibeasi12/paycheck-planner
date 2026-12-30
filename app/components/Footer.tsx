@@ -196,6 +196,14 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
                 <p><Link href="/about" className="hover:text-white transition">About</Link></p>
                 <p><Link href="/contact" className="hover:text-white transition">Contact</Link></p>
                 <p><Link href="/support" className="hover:text-white transition">Support</Link></p>
+                {/* Social profiles (Dec 30 2026). The LinkedIn company page
+                    was created this day and nothing on the site pointed at
+                    it, or at the YouTube channel or X account that already
+                    promote the app. Plain external links, opened in a new
+                    tab so a visitor does not lose their place here. */}
+                <p><a href="https://www.linkedin.com/company/paycheck-planner/" target="_blank" rel="noopener" className="hover:text-white transition">LinkedIn</a></p>
+                <p><a href="https://www.youtube.com/@thedailyyield-io" target="_blank" rel="noopener" className="hover:text-white transition">YouTube</a></p>
+                <p><a href="https://x.com/PaycheckPlanner" target="_blank" rel="noopener" className="hover:text-white transition">X</a></p>
               </div>
             </div>
 
