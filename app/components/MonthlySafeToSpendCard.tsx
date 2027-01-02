@@ -23,7 +23,7 @@ export default function MonthlySafeToSpendCard({ result }: { result: MonthlySafe
           <PiggyBank size={18} className="text-emerald-400" />
           <h2 className="text-sm font-medium uppercase tracking-wide text-muted">This month</h2>
         </div>
-        <p className="mt-2 text-muted">Add your income to see your monthly Financially Free Money.</p>
+        <p className="mt-2 text-muted">Add your income to see this month&apos;s free money.</p>
       </div>
     )
   }
@@ -36,7 +36,7 @@ export default function MonthlySafeToSpendCard({ result }: { result: MonthlySafe
         <PiggyBank size={18} className="text-emerald-400" />
         <h2 className="text-sm font-medium uppercase tracking-wide text-muted">This month</h2>
         <InfoHint
-          label="About Financially Free Money"
+          label="About this month's free money"
           text="Your monthly income minus everything already committed this month -- bills and debt minimums. Savings/goal contributions are never subtracted. Not the same question as Safe to Spend above: this one uses what you earn on average rather than your real balance right now, so it stays steady no matter what day of the month you check it."
         />
       </div>
@@ -44,7 +44,10 @@ export default function MonthlySafeToSpendCard({ result }: { result: MonthlySafe
       <p className={`mt-2 text-4xl font-bold ${positive ? "text-emerald-400" : "text-red-400"}`}>
         {formatMoney(result.financiallyFreeMoney)}
       </p>
-      <p className="mt-1 text-sm text-muted">Financially Free Money</p>
+      {/* Jan 2 2027 (audit): was "Financially Free Money" -- a third name
+          for a money figure on one screen. Plain words, and it says it is
+          the monthly view, not today's Safe to Spend. */}
+      <p className="mt-1 text-sm text-muted">This month&apos;s free money, on average income</p>
 
       <div className="mt-5 grid grid-cols-2 gap-3">
         <div className="rounded-lg border border-subtle bg-surface-alt p-3">

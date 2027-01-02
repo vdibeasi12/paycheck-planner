@@ -273,7 +273,14 @@ export default async function RootLayout({
           {showAppChrome && <Sidebar />}
 
           {/* Content column. Shifted right of the fixed sidebar on desktop. */}
-          <div className={`flex min-h-screen flex-col ${showAppChrome ? "md:pl-64" : ""}`}>
+          {/* Jan 2 2027: on mobile the bottom tab bar (Sidebar.tsx) is fixed
+              over the bottom of the screen, so the column keeps that much
+              room free, plus the iPhone home-indicator inset. */}
+          <div
+            className={`flex min-h-screen flex-col ${
+              showAppChrome ? "pb-[calc(env(safe-area-inset-bottom)+4rem)] md:pb-0 md:pl-64" : ""
+            }`}
+          >
 
             {/* Logged-out visitors (and users mid-MFA-challenge, who shouldn't
                 see either the app chrome or the marketing bar) skip this. */}

@@ -234,6 +234,13 @@ function StatusPill({ status, daysUntil }: { status: UrgencyStatus; daysUntil: n
   )
 }
 
+// Jan 2 2027: a due day the engine can place on a calendar -- a whole
+// number from 1 to 31. Used to require one on debts that have a payment.
+function isValidDueDay(value: string): boolean {
+  const n = Number(value)
+  return value.trim() !== '' && Number.isInteger(n) && n >= 1 && n <= 31
+}
+
 export default function BillsAndDebtsPage() {
   const formatMoney = useFormatCurrency()
   const { currency, locale } = useLocale()
@@ -562,6 +569,15 @@ export default function BillsAndDebtsPage() {
         alert('Please enter at least a name and balance')
         return
       }
+      // Jan 2 2027 (audit Phase 1, Vince approved): Safe to Spend can only set
+      // a payment aside if it knows the day it is due -- a debt saved without
+      // one silently dropped out of the number (lib/uncountedItems.ts). So a
+      // debt with a monthly payment needs its due day. A $0 minimum (a
+      // deferred loan, a 0% promo with nothing due) has nothing to set aside.
+      if (Number(minPayment) > 0 && !isValidDueDay(dueDay)) {
+        alert('Add the day this payment is due (1-31) so Safe to Spend can set it aside.')
+        return
+      }
       const limit = isAdmin ? Infinity : getMaxDebts(plan)
       if (debts.length >= limit) {
         alert('You have reached your plan limit of ' + limit + ' debts. Upgrade your plan to track more.')
@@ -677,6 +693,11 @@ export default function BillsAndDebtsPage() {
       }
     } else {
       try {
+        // Same rule as adding a debt (see the add handler above).
+        if (Number(editMinPayment) > 0 && !isValidDueDay(editDueDay)) {
+          alert('Add the day this payment is due (1-31) so Safe to Spend can set it aside.')
+          return
+        }
         const newBalance = Number(editBalance) || 0
         const existing = debts.find((d) => d.id === o.id)
         const prevBalance = existing ? Number(existing.balance) : null
@@ -1102,7 +1123,9 @@ export default function BillsAndDebtsPage() {
                   <div>
                     <label className="text-gray-400 text-sm block mb-2">
                       Due Day (1-31){' '}
-                      <span className="normal-case text-gray-500">-- which paycheck should cover this</span>
+                      <span className="normal-case text-gray-500">
+                        -- needed so Safe to Spend sets this payment aside
+                      </span>
                     </label>
                     <input
                       type="number"

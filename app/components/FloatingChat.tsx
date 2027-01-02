@@ -123,14 +123,14 @@ export default function FloatingChat() {
         <button
           onClick={() => setOpen(true)}
           aria-label="Open help chat"
-          className="fixed bottom-6 right-6 z-[60] flex items-center justify-center w-14 h-14 rounded-full bg-green-500 hover:bg-green-600 text-black shadow-lg transition"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom)+5rem)] md:bottom-6 right-6 z-[60] flex items-center justify-center w-14 h-14 rounded-full bg-green-500 hover:bg-green-600 text-black shadow-lg transition"
         >
           <MessageCircle size={26} />
         </button>
       )}
 
       {open && (
-        <div className="fixed bottom-6 right-6 z-[60] w-[360px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[calc(100vh-3rem)] flex flex-col bg-[#0f172a] border border-gray-700 rounded-2xl shadow-2xl overflow-hidden">
+        <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+5rem)] md:bottom-6 right-6 z-[60] w-[360px] max-w-[calc(100vw-2rem)] h-[520px] max-h-[calc(100vh-8rem)] md:max-h-[calc(100vh-3rem)] flex flex-col bg-[#0f172a] border border-gray-700 rounded-2xl shadow-2xl overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 bg-[#0b1220] border-b border-gray-800">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-green-400" />

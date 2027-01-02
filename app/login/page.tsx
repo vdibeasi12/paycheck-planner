@@ -30,13 +30,25 @@ function LoginForm() {
   // once the platform is confirmed non-iOS, never as a pre-mount flash.
   const ios = useIsIOSApp()
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError("")
+    // Jan 2 2027 (audit Phase 1): read the fields straight from the form.
+    // When Chrome autofills a saved login, React's state stays empty until
+    // the person interacts with the page, so the button used to sit greyed
+    // out and the first click was wasted. The inputs themselves hold the
+    // autofilled values, and `required` still blocks an empty submit.
+    const fd = new FormData(e.currentTarget)
+    const emailValue = String(fd.get("email") ?? email).trim()
+    const passwordValue = String(fd.get("password") ?? password)
+    if (!emailValue || !passwordValue) return
     setLoading(true)
 
     try {
-      const { error: loginError } = await supabase.auth.signInWithPassword({ email, password })
+      const { error: loginError } = await supabase.auth.signInWithPassword({
+        email: emailValue,
+        password: passwordValue,
+      })
       if (loginError) {
         setError(loginError.message)
         return
@@ -177,6 +189,8 @@ function LoginForm() {
             <form onSubmit={handleLogin} className="space-y-4">
               <input
                 type="email"
+                name="email"
+                autoComplete="email"
                 placeholder={t("login.emailPlaceholder")}
                 className="w-full bg-[#1a233a] border border-gray-700 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-green-500"
                 value={email}
@@ -185,6 +199,8 @@ function LoginForm() {
               />
               <input
                 type="password"
+                name="password"
+                autoComplete="current-password"
                 placeholder={t("login.passwordPlaceholder")}
                 className="w-full bg-[#1a233a] border border-gray-700 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-green-500"
                 value={password}
@@ -198,7 +214,7 @@ function LoginForm() {
               </div>
               <button
                 type="submit"
-                disabled={loading || !email || !password}
+                disabled={loading}
                 className="w-full bg-green-500 hover:bg-green-600 disabled:bg-gray-600 text-black font-semibold py-3 rounded-lg transition"
               >
                 {loading ? t("login.loggingIn") : t("login.logIn")}

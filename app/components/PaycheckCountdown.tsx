@@ -1,6 +1,8 @@
 "use client"
 
 import Link from "next/link"
+import type { UncountedItem } from "@/lib/uncountedItems"
+import UncountedItemsNotice from "./UncountedItemsNotice"
 import InfoHint from "./InfoHint"
 import { Wallet, CalendarClock } from "lucide-react"
 import { useFormatCurrency } from "@/lib/i18n/formatCurrency"
@@ -22,6 +24,9 @@ type Props = {
   coveredDebts?: { name: string; amount: number }[]
   risk?: NearTermRisk | null
   lookahead?: UpcomingCycleForecast[]
+  // Jan 2 2027: bills/debts left out for having no due day -- see
+  // lib/uncountedItems.ts.
+  uncounted?: UncountedItem[]
 }
 
 function sourceLabel(startingCash?: StartingCash): string {
@@ -56,6 +61,7 @@ export default function PaycheckCountdown({
   coveredDebts = [],
   risk,
   lookahead = [],
+  uncounted = [],
 }: Props) {
   const formatMoney = useFormatCurrency()
   // QA fix (Sep 4 2026, Vince): "the arithmetic is correct... but if those
@@ -238,10 +244,12 @@ export default function PaycheckCountdown({
         </p>
       )}
 
+      <UncountedItemsNotice items={uncounted} className="mt-3" />
+
       {(!startingCash || startingCash.source === "lastPaycheck") && (
         <p className="mt-2 text-xs text-muted">
           This is a projection, not your real balance.{" "}
-          <Link href="/survival-mode" className="text-emerald-400 hover:underline">
+          <Link href="/safe-to-spend#balances" className="text-emerald-400 hover:underline">
             Add your real balance
           </Link>{" "}
           for more accuracy.
@@ -258,7 +266,11 @@ export default function PaycheckCountdown({
 
       {result.dailyLimit != null && result.daysUntilWindowEnd != null && result.daysUntilWindowEnd > 0 && (
         <div className="mt-4 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-          <span className="text-sm text-secondary">Daily spending limit</span>
+          {/* Jan 2 2027 (audit): the card shows a tightest day and the list
+              below runs further out, so say which span this divides by. */}
+          <span className="text-sm text-secondary">
+            Daily spending limit{result.windowEndDate ? <> through {shortDate(result.windowEndDate)}</> : null}
+          </span>
           <span className={`text-lg font-bold ${positive ? "text-emerald-400" : "text-red-400"}`}>
             {formatMoney(result.dailyLimit)}/day
           </span>

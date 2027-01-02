@@ -27,6 +27,9 @@ export const PROTECTED_ROUTES = [
   "/achievements",
   "/account",
   "/insights",
+  // Jan 2 2027: hub pages for the five-destination navigation.
+  "/debt",
+  "/progress",
   "/welcome",
   "/mfa",
 ] as const

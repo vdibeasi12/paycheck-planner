@@ -51,11 +51,11 @@ export const FEATURE_GUIDE: Section[] = [
         href: "/safe-to-spend",
       },
       {
-        name: "Survival Mode",
+        name: "Your balances",
         plan: "Free",
         body:
-          "For the weeks when money is tight: just the numbers you need until your next paycheck, with nothing else on the screen.",
-        href: "/survival-mode",
+          "Enter your checking and savings balances yourself. Checking moves forward on its own as paychecks arrive and bills are paid, so Safe to Spend starts from real money. Savings is never counted as spendable.",
+        href: "/safe-to-spend#balances",
       },
       {
         name: "Paycheck Shield",

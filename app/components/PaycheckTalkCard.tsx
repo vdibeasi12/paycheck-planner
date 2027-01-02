@@ -44,7 +44,13 @@ export default function PaycheckTalkCard({ narrative }: Props) {
         </span>
         <div>
           <h2 className="text-lg font-semibold text-white">If This Paycheck Could Talk</h2>
-          <p className="text-sm text-gray-400">Your {formatDate(thisCycle.date)} paycheck, in plain English.</p>
+          {/* Jan 2 2027 (audit): this card reads the paycheck on its own, so
+              it can say "very tight" right under a healthy Safe to Spend that
+              also counts the cash already in checking. Say which view it is. */}
+          <p className="text-sm text-gray-400">
+            Your {formatDate(thisCycle.date)} paycheck on its own, in plain English. Safe to Spend above also counts the
+            cash you already have.
+          </p>
         </div>
       </div>
 
