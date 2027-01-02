@@ -67,12 +67,13 @@ export default function DeleteAccountInfoPage() {
                 Planner
               </li>
               <li>
-                Server logs and backups containing minimal technical data, which are
-                retained for a limited period under our{" "}
+                Copies in our encrypted backups, which are removed within 30 days as
+                backups roll over, and server logs containing minimal technical data,
+                which expire automatically (see our{" "}
                 <Link href="/privacy" className="text-blue-400 underline">
                   Privacy Policy
-                </Link>{" "}
-                before automatic expiration
+                </Link>
+                )
               </li>
             </ul>
           </section>

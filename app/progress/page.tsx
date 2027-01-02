@@ -12,6 +12,10 @@ import DataLoadError from "@/app/components/DataLoadError"
 import { newLoadTracker, rowsOrFail, didAnyLoadFail } from "@/lib/dataLoad"
 import { canUseAI as planCanUseAI } from "@/lib/permissions"
 import { computeNetWorth } from "@/lib/netWorth"
+import DebtPieChart from "@/components/charts/DebtPieChart"
+import SpendingPieChart from "@/components/charts/SpendingPieChart"
+import DownloadSummaryButton from "@/components/DownloadSummaryButton"
+import FinancialOverviewSection from "@/app/components/FinancialOverviewSection"
 
 // app/progress/page.tsx
 //
@@ -22,11 +26,12 @@ import { computeNetWorth } from "@/lib/netWorth"
 // of the dashboard -- same components, and the net worth / debt progress
 // figures are computed exactly as app/dashboard/page.tsx computed them
 // (same columns, same lib/netWorth.ts call), so the two can never disagree.
+// Jan 2 2027 (Phase 4): the Insights page's breakdown moved in below
+// ("Where your money goes", #breakdown); /insights redirects here.
 
 const LINKS = [
   { href: "/goals", label: "Goals", body: "Savings goals and how close you are.", Icon: Target },
   { href: "/money-score", label: "Money Score", body: "A quick check-up on your money habits.", Icon: Gauge },
-  { href: "/insights", label: "Insights", body: "Where your money goes each month.", Icon: BarChart3 },
   { href: "/achievements", label: "Achievements", body: "Milestones you have hit so far.", Icon: Trophy },
 ]
 
@@ -37,11 +42,15 @@ export default async function ProgressPage() {
   } = await supabase.auth.getUser()
   if (!user) redirect("/login")
 
-  const [profileRes, debtsRes, cashRes, assetsRes] = await Promise.all([
+  const [profileRes, debtsRes, cashRes, assetsRes, incomeRes, billsRes] = await Promise.all([
     supabase.from("profiles").select("plan, is_admin").eq("id", user.id).maybeSingle(),
-    supabase.from("debts").select("balance, original_balance, minimum_payment").eq("user_id", user.id),
+    supabase.from("debts").select("balance, original_balance, minimum_payment, escrow_payment").eq("user_id", user.id),
     supabase.from("cash_accounts").select("balance").eq("user_id", user.id),
     supabase.from("assets").select("value").eq("user_id", user.id),
+    // Jan 2 2027 (audit Phase 4): the Insights breakdown lives here now,
+    // with the same columns app/insights/page.tsx read.
+    supabase.from("income").select("amount, frequency, income_type").eq("user_id", user.id),
+    supabase.from("bills").select("amount, frequency, category").eq("user_id", user.id),
   ])
 
   const load = newLoadTracker()
@@ -91,7 +100,7 @@ export default async function ProgressPage() {
         percentPaid={percentPaid}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {LINKS.map(({ href, label, body, Icon }) => (
           <Link
             key={href}
@@ -127,6 +136,28 @@ export default async function ProgressPage() {
         </div>
         {!canUseAI && <PaywallOverlay priceId="price_1TO2SSFv1EcTs6LYVswF0AwU" title="Unlock AI Insights" />}
       </div>
+
+      <section id="breakdown" className="scroll-mt-20 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-lg font-semibold text-primary">
+              <BarChart3 size={18} className="text-emerald-400" />
+              Where your money goes
+            </h2>
+            <p className="mt-1 text-sm text-muted">A monthly breakdown of your income, bills and debt.</p>
+          </div>
+          <DownloadSummaryButton />
+        </div>
+        <FinancialOverviewSection
+          income={Array.isArray(incomeRes.data) ? incomeRes.data : []}
+          bills={Array.isArray(billsRes.data) ? billsRes.data : []}
+          debts={debts}
+        />
+        <div className="grid gap-5 md:grid-cols-2">
+          <DebtPieChart />
+          <SpendingPieChart />
+        </div>
+      </section>
 
       <AchievementsStrip />
       <ReferralCard userId={user.id} />

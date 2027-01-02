@@ -2,6 +2,16 @@ import { NextResponse } from "next/server";
 import { requireAdmin, serviceClient } from "@/lib/adminGuard";
 import { TIERS } from "@/lib/plans";
 import { isInternalEmail } from "@/lib/internalAccounts";
+import {
+  ACTIVATION_TRACKING_START,
+  AI_QUESTION_ASKED,
+  AUTOPILOT_PLAN_APPROVED,
+  FIRST_SAFE_TO_SPEND_VIEWED,
+  ONBOARDING_STEP_COMPLETED,
+  ONBOARDING_STEPS,
+  UPGRADE_PROMPT_CLICKED,
+  UPGRADE_PROMPT_VIEWED,
+} from "@/lib/activationEvents";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +38,7 @@ export async function GET() {
     completedReferralsRes,
     subscriptionStatusRes,
     checkoutStartedRes,
+    activationRes,
   ] = await Promise.all([
     sb.from("events").select("user_id").eq("event_name", "signup_completed"),
     sb.from("events").select("user_id").eq("event_name", "subscription_started"),
@@ -42,6 +53,31 @@ export async function GET() {
     sb.from("referrals").select("referrer_id, referred_id").eq("status", "completed"),
     sb.from("subscriptions").select("user_id, status"),
     sb.from("events").select("user_id").eq("event_name", "checkout_started"),
+    // Jan 2 2027 (audit Phase 4): activation events (lib/activationEvents.ts),
+    // read in pages because the API returns at most 1,000 rows per request.
+    (async () => {
+      const rows: { event_name: string; user_id: string | null; metadata: any }[] = [];
+      for (let page = 0; page < 50; page++) {
+        const { data, error } = await sb
+          .from("events")
+          .select("event_name, user_id, metadata")
+          .in("event_name", [
+            FIRST_SAFE_TO_SPEND_VIEWED,
+            AI_QUESTION_ASKED,
+            AUTOPILOT_PLAN_APPROVED,
+            ONBOARDING_STEP_COMPLETED,
+            UPGRADE_PROMPT_VIEWED,
+            UPGRADE_PROMPT_CLICKED,
+          ])
+          .gte("created_at", ACTIVATION_TRACKING_START)
+          .order("id", { ascending: true })
+          .range(page * 1000, page * 1000 + 999);
+        if (error || !data) break;
+        rows.push(...data);
+        if (data.length < 1000) break;
+      }
+      return { data: rows };
+    })(),
   ]);
 
   // Real "paid" state for the bySource/byCampaign breakdown below (QA fix,
@@ -181,7 +217,76 @@ export async function GET() {
     returning: returningCount,
   };
 
+  // Activation funnel (Jan 2 2027, audit Phase 4). Cohort: real accounts
+  // created on or after ACTIVATION_TRACKING_START, the day these events
+  // started being recorded -- older accounts never had the chance to fire
+  // them. Each step counts distinct users in that cohort.
+  const cohort = funnelProfiles.filter(
+    (p: any) => p.created_at && String(p.created_at).slice(0, 10) >= ACTIVATION_TRACKING_START
+  );
+  const cohortIds = new Set(cohort.map((p) => p.id));
+  const usersWith = (pred: (e: { event_name: string; metadata: any }) => boolean) => {
+    const ids = new Set<string>();
+    for (const e of activationRes.data || []) {
+      if (e.user_id && cohortIds.has(e.user_id) && pred(e)) ids.add(e.user_id);
+    }
+    return ids.size;
+  };
+  const stepLabel: Record<string, string> = {
+    paycheck: "Setup: paycheck",
+    balance: "Setup: checking balance",
+    bills: "Setup: bills",
+    debts_goal: "Setup: debts and goal",
+  };
+  const activation = {
+    since: ACTIVATION_TRACKING_START,
+    steps: [
+      { key: "signed_up", label: "Signed up", count: cohort.length },
+      ...ONBOARDING_STEPS.map((step) => ({
+        key: "step_" + step,
+        label: stepLabel[step],
+        count: usersWith((e) => e.event_name === ONBOARDING_STEP_COMPLETED && e.metadata?.step === step),
+      })),
+      {
+        key: "saw_safe_to_spend",
+        label: "Saw their Safe to Spend",
+        count: usersWith((e) => e.event_name === FIRST_SAFE_TO_SPEND_VIEWED),
+      },
+      { key: "asked_ai", label: "Asked the AI", count: usersWith((e) => e.event_name === AI_QUESTION_ASKED) },
+      {
+        key: "checkout",
+        label: "Started checkout",
+        count: cohort.filter((p) => checkoutStartedIds.has(p.id)).length,
+      },
+      { key: "paid", label: "Paid", count: cohort.filter((p) => activeSubUserIds.has(p.id)).length },
+    ],
+    skippedSteps: Object.fromEntries(
+      ONBOARDING_STEPS.map((step) => [
+        step,
+        usersWith(
+          (e) => e.event_name === ONBOARDING_STEP_COMPLETED && e.metadata?.step === step && e.metadata?.skipped === true
+        ),
+      ])
+    ),
+    autopilotApprovers: usersWith((e) => e.event_name === AUTOPILOT_PLAN_APPROVED),
+    // Upgrade prompts: every signed-in user, not just the new cohort.
+    upgradePrompts: (() => {
+      const by: Record<string, { viewedUsers: Set<string>; clickedUsers: Set<string> }> = {};
+      for (const e of activationRes.data || []) {
+        if (e.event_name !== UPGRADE_PROMPT_VIEWED && e.event_name !== UPGRADE_PROMPT_CLICKED) continue;
+        if (!e.user_id) continue;
+        const place = String((e.metadata as any)?.placement || "unknown");
+        if (!by[place]) by[place] = { viewedUsers: new Set(), clickedUsers: new Set() };
+        (e.event_name === UPGRADE_PROMPT_VIEWED ? by[place].viewedUsers : by[place].clickedUsers).add(e.user_id);
+      }
+      return Object.entries(by)
+        .map(([placement, v]) => ({ placement, viewed: v.viewedUsers.size, clicked: v.clickedUsers.size }))
+        .sort((a, b) => b.viewed - a.viewed);
+    })(),
+  };
+
   return NextResponse.json({
+    activation,
     signupToPaid: {
       signups: signupIds.size,
       paid: signupToPaid,

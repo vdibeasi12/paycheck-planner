@@ -13,7 +13,7 @@ const LINKS = [
   { href: "/calendar", label: "Calendar" },
   { href: "/bills-debts", label: "Bills & Debts" },
   { href: "/goals", label: "Goals" },
-  { href: "/insights", label: "Insights" },
+  { href: "/progress", label: "Progress" },
   { href: "/ai-chat", label: "AI Chat" },
 ]
 

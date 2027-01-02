@@ -18,6 +18,12 @@ const EVENT_NAMES = [
   "lead_magnet_subscribed",
   "referral_completed",
   "referral_click",
+  "first_safe_to_spend_viewed",
+  "onboarding_step_completed",
+  "ai_question_asked",
+  "autopilot_plan_approved",
+  "upgrade_prompt_viewed",
+  "upgrade_prompt_clicked",
 ] as const;
 
 // GET: a minimal read model over public.events for the admin dashboard --

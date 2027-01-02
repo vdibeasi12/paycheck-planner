@@ -87,6 +87,12 @@ const EVENT_LABELS: Record<string, string> = {
   lead_magnet_subscribed: "Lead magnet signups",
   referral_completed: "Referrals completed",
   referral_click: "Referral link clicks",
+  first_safe_to_spend_viewed: "First saw Safe to Spend",
+  onboarding_step_completed: "Setup steps completed",
+  ai_question_asked: "AI questions asked",
+  autopilot_plan_approved: "Autopilot plans approved",
+  upgrade_prompt_viewed: "Upgrade prompts seen",
+  upgrade_prompt_clicked: "Upgrade prompts clicked",
 };
 
 const PLAN_LABELS: Record<string, string> = {
@@ -118,6 +124,13 @@ export default function AdminPage() {
     recent: { id: string; created_at: string; event_name: string; user_id: string | null; metadata: Record<string, unknown> | null }[];
   } | null>(null);
   const [funnels, setFunnels] = useState<{
+    activation?: {
+      since: string;
+      steps: { key: string; label: string; count: number }[];
+      skippedSteps: Record<string, number>;
+      autopilotApprovers: number;
+      upgradePrompts: { placement: string; viewed: number; clicked: number }[];
+    };
     signupToPaid: { signups: number; paid: number; ratePct: number | null };
     moneyScoreToUnlock: { completed: number; unlocked: number; ratePct: number | null };
     bankConnectedTotal: number;
@@ -831,6 +844,75 @@ export default function AdminPage() {
           </div>
         )}
 
+        {funnels?.activation && (
+          <div className="mt-4 rounded-2xl border border-gray-700 bg-[#0f172a] p-5 shadow-sm">
+            <div className="flex items-center gap-2">
+              <TrendingUp size={16} className="text-emerald-500" />
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-400">Activation</h2>
+            </div>
+            <p className="mt-1 text-xs text-gray-500">
+              Accounts created since {funnels.activation.since}, when these events started. Each step counts
+              people, not clicks; the percentage is of the step above.
+            </p>
+            <div className="mt-4 space-y-2.5">
+              {funnels.activation.steps.map((s, i, all) => {
+                const max = all[0]?.count || 1;
+                const widthPct = Math.max(2, Math.round((s.count / max) * 100));
+                const prev = i > 0 ? all[i - 1].count : 0;
+                const pct = i > 0 && prev > 0 ? Math.round((s.count / prev) * 1000) / 10 : null;
+                const stepKey = s.key.startsWith("step_") ? s.key.slice(5) : null;
+                const skipped = stepKey ? funnels.activation!.skippedSteps[stepKey] || 0 : 0;
+                return (
+                  <div key={s.key} className="flex items-center gap-3">
+                    <div className="w-44 shrink-0 text-xs text-gray-400">
+                      {s.label}
+                      {skipped > 0 && <span className="ml-1 text-gray-500">({skipped} skipped)</span>}
+                    </div>
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-800">
+                      <div className="h-full rounded-full bg-emerald-500" style={{ width: `${widthPct}%` }} />
+                    </div>
+                    <div className="w-16 shrink-0 text-right text-sm font-semibold text-white">{s.count}</div>
+                    <div className="w-14 shrink-0 text-right text-xs text-gray-500">{pct === null ? "" : `${pct}%`}</div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="mt-4 flex items-center justify-between border-t border-gray-800 pt-3 text-sm">
+              <span className="text-gray-400">Approved a Plan Autopilot draft</span>
+              <span className="font-semibold text-white">{funnels.activation.autopilotApprovers}</span>
+            </div>
+            <div className="mt-4 border-t border-gray-800 pt-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Upgrade prompts (all accounts)</p>
+              {funnels.activation.upgradePrompts.length === 0 ? (
+                <p className="mt-2 text-xs text-gray-500">None seen yet.</p>
+              ) : (
+                <table className="mt-2 w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-gray-500">
+                      <th className="py-1 font-medium">Where</th>
+                      <th className="py-1 text-right font-medium">Saw it</th>
+                      <th className="py-1 text-right font-medium">Clicked</th>
+                      <th className="py-1 text-right font-medium">Rate</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {funnels.activation.upgradePrompts.map((u) => (
+                      <tr key={u.placement} className="border-t border-gray-800">
+                        <td className="py-1.5 text-gray-300">{u.placement.replace(/_/g, " ")}</td>
+                        <td className="py-1.5 text-right text-white">{u.viewed}</td>
+                        <td className="py-1.5 text-right text-white">{u.clicked}</td>
+                        <td className="py-1.5 text-right text-gray-400">
+                          {u.viewed > 0 ? `${Math.round((u.clicked / u.viewed) * 1000) / 10}%` : ""}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        )}
+
         {events && (Object.keys(events.totals).length > 0 ? (
           <div className="mt-4 rounded-2xl border border-gray-700 bg-[#0f172a] p-5 shadow-sm">
             <div className="flex items-center gap-2">
@@ -1439,4 +1521,4 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
       <dd className={strong ? "font-semibold text-white" : "text-gray-300"}>{value}</dd>
     </div>
   );
-}
+}

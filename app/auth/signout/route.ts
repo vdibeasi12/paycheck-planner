@@ -43,8 +43,14 @@ import { safeRedirect } from "@/lib/safeRedirect"
 // page with the old cookies still attached.
 export async function POST(request: Request) {
   const supabase = await createClient()
+  const formData = await request.formData().catch(() => null)
+  // Jan 2 2027 (audit Phase 4): "Sign out of all devices" on the Account
+  // page posts scope=global, which ends every session for this account, not
+  // just this browser's. Only honored from our own pages (same-origin), so a
+  // form on another site can't sign someone out everywhere.
+  const wantsGlobal = formData?.get("scope") === "global" && isSameOrigin(request)
   try {
-    await supabase.auth.signOut()
+    await supabase.auth.signOut(wantsGlobal ? { scope: "global" } : undefined)
   } catch {
     // Never let a flaky/slow call to Supabase's logout endpoint strand the
     // user on the current page -- the cookie-clearing below (via
@@ -52,12 +58,21 @@ export async function POST(request: Request) {
     // the redirect are what actually matter for getting them out.
   }
 
-  const formData = await request.formData().catch(() => null)
   const next = safeRedirect(
     (formData?.get("next") as string | null) ?? null,
     "/"
   )
   return NextResponse.redirect(new URL(next, request.url), { status: 303 })
+}
+
+function isSameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin")
+  if (!origin) return request.headers.get("sec-fetch-site") === "same-origin"
+  try {
+    return new URL(origin).host === new URL(request.url).host
+  } catch {
+    return false
+  }
 }
 
 // A GET here (stray bookmark, someone typing the URL, a cross-site <img>/

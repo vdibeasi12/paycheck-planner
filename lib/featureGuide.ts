@@ -148,13 +148,13 @@ export const FEATURE_GUIDE: Section[] = [
         plan: "Accelerate",
         body:
           "See which debt is costing you the most, what paying only the minimum would cost, and how far you have come since you started.",
-        href: "/analytics",
+        href: "/debt#analytics",
       },
     ],
   },
   {
     id: "autopilot",
-    title: "Let the plan run itself",
+    title: "Keep your numbers current",
     intro:
       "Connect your accounts and Paycheck Planner keeps your numbers current without you typing them in.",
     features: [

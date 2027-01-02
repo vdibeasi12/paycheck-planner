@@ -99,7 +99,10 @@ export const TIERS: Tier[] = [
   {
     id: "connected",
     name: "Autopilot",
-    tagline: "Connect your accounts and your whole plan runs itself.",
+    // Jan 2 2027 (audit Phase 4, R7): was "your whole plan runs itself",
+    // which overstated it -- bank sync fills balances and debts, and
+    // transactions still come from statement uploads.
+    tagline: "Connect your accounts to keep balances and debts current, and get each paycheck's plan drafted before payday.",
     priceMonthly: 12.99,
     priceAnnual: 129.99, // ~2 months free vs paying monthly (10 x 12.99 = 129.90)
     cta: "Get Autopilot",

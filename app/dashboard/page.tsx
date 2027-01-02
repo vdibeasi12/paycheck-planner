@@ -1,3 +1,6 @@
+import { after } from "next/server"
+import { trackOnce } from "@/lib/track"
+import { FIRST_SAFE_TO_SPEND_VIEWED } from "@/lib/activationEvents"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
@@ -220,6 +223,13 @@ export default async function DashboardPage() {
     safeToSpendResult.lastPaycheckAmount
   )
   safeToSpendResult = withStartingCash(safeToSpendResult, startingCash)
+
+  // Jan 2 2027 (audit Phase 4): the first time this user sees a real Safe to
+  // Spend number (income with a pay date on file). Runs after the response.
+  if (safeToSpendResult.hasIncome && !safeToSpendResult.missingPayDate) {
+    const uid = user.id
+    after(() => trackOnce(FIRST_SAFE_TO_SPEND_VIEWED, uid, { page: "home" }))
+  }
 
   // Same "why isn't my mortgage counted" transparency as Survival Mode --
   // splits bills/debts into "still to come before payday" (what's actually
