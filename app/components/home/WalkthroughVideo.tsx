@@ -4,7 +4,9 @@
 // the homepage"). Its own section right under the hero. Click to play with
 // sound -- nothing autoplays, and preload="none" means the 3 MB file is not
 // downloaded until someone presses play, so it costs the page nothing.
-// The poster is a frame from the Safe to Spend scene. All numbers in the
+// The poster is a frame from the Safe to Spend scene. Jan 2 2027 (Vince:
+// "more upbeat, I want this to not be a depressing task"): re-cut to 30
+// seconds with a 124 BPM track, green checks and confetti. All numbers in the
 // video are the same sample household the rest of the homepage uses
 // (lib/homeSample.ts). The music is original, generated for this video,
 // so there is nothing to license.
@@ -15,10 +17,10 @@ import { trackCta } from '@/lib/trackClient'
 export const WALKTHROUGH_VIDEO = {
   src: '/videos/paycheck-planner-walkthrough.mp4',
   poster: '/videos/paycheck-planner-walkthrough-poster.jpg',
-  name: 'Paycheck Planner in 36 seconds',
+  name: 'Paycheck Planner in 30 seconds',
   description:
-    'A quick walkthrough of Paycheck Planner: Safe to Spend shows what you can spend before payday, Paycheck Shield stress-tests your bills, and the payoff plan shows your debt-free date.',
-  duration: 'PT36S',
+    'A quick, upbeat tour of Paycheck Planner: Safe to Spend shows what you can spend before payday, the payday calendar shows every bill covered, and the payoff plan gets you to debt-free faster.',
+  duration: 'PT31S',
   uploadDate: '2027-01-02',
 }
 
@@ -81,7 +83,7 @@ export default function WalkthroughVideo({
           >
             <span className="flex items-center gap-2 md:gap-3 rounded-full bg-green-500 group-hover:bg-green-400 text-black font-bold text-sm md:text-lg px-5 py-3 md:px-7 md:py-4 shadow-lg transition">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-              Watch the 36-second tour
+              Watch the 30-second tour
             </span>
           </button>
         )}
