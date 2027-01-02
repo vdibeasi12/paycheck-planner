@@ -42,7 +42,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://paycheckplanner.ai"),
-  title: "Paycheck Planner - Budget by Paycheck & Pay Off Debt Faster",
+  title: "Paycheck Planner App - Budget by Paycheck & Pay Off Debt Faster",
   description: "Plan every paycheck: map bills to each payday, see what is safe to spend, and get a real debt-free date. Free to start on the web, iPhone and Android.",
   keywords: ["debt payoff", "financial planning", "debt calculator", "bill tracker", "AI financial advisor"],
   authors: [{ name: "DiBeasi Global Investments LLC" }],
@@ -75,7 +75,7 @@ export const metadata: Metadata = {
     // Was a different tagline than the <title>/meta description above --
     // fixed Aug 26 2026 so the tab title, search snippet, and social share
     // card all say the same thing instead of drifting into two brand lines.
-    title: "Paycheck Planner - Budget by Paycheck & Pay Off Debt Faster",
+    title: "Paycheck Planner App - Budget by Paycheck & Pay Off Debt Faster",
     description: "Plan every paycheck: map bills to each payday, see what is safe to spend, and get a real debt-free date. Free to start on the web, iPhone and Android.",
     // "./" resolves per route like the canonical above, so a shared /about
     // or /blog link no longer reports og:url as the homepage.
@@ -323,4 +323,4 @@ export default async function RootLayout({
       </body>
     </html>
   )
-}
+}

@@ -9,6 +9,11 @@ import { getCourse } from "@/lib/university"
 import { getCalculatorMeta } from "@/lib/calculators"
 import BlogSubscribeForm from "@/app/components/BlogSubscribeForm"
 import GetAppCard from "@/app/components/GetAppCard"
+import FaqSchema from "@/app/components/FaqSchema"
+import { BlogPitchInline, BlogPitchCard } from "@/app/components/BlogPitch"
+import { pitchFor, pitchSignupHref, splitForInlinePitch } from "@/lib/blogPitches"
+import { FEATURED_SALARY_AMOUNTS, FEATURED_DEBT_AMOUNTS } from "@/lib/pseoFeatured"
+import { salarySlug, debtSlug } from "@/lib/pseoPages"
 
 export function generateStaticParams() {
   return getAllPosts().map((post) => ({ slug: post.slug }))
@@ -35,6 +40,7 @@ export async function generateMetadata({
       url: `https://paycheckplanner.ai/blog/${post.slug}`,
       type: "article",
       publishedTime: post.publishedAt,
+      ...(post.updatedAt ? { modifiedTime: post.updatedAt } : {}),
     },
   }
 }
@@ -58,6 +64,19 @@ export default async function BlogPostPage({
 
   const html = marked.parse(post.content, { async: false }) as string
 
+  // Jan 2 2027: the post's product call-outs (lib/blogPitches.ts) -- a one-line
+  // note before the second section and a card after the article.
+  const pitch = pitchFor(post)
+  const signupHref = pitchSignupHref(post.slug)
+  const split = pitch ? splitForInlinePitch(html) : null
+
+  // Jan 2 2027: link each post to the budget or payoff guides on the same
+  // subject, so those pages get links from across the blog.
+  const isDebtTopic = post.category === "Debt" || post.category === "Credit"
+  const guideLinks = isDebtTopic
+    ? FEATURED_DEBT_AMOUNTS.map((a) => ({ href: `/${debtSlug(a)}`, label: `How to pay off $${a.toLocaleString("en-US")} in debt` }))
+    : FEATURED_SALARY_AMOUNTS.map((a) => ({ href: `/${salarySlug(a)}`, label: `Budget on a $${a.toLocaleString("en-US")} salary` }))
+
   // Internal linking, both directions: this post -> the one free tool most
   // relevant to it (falls back to the calculators index if the post has no
   // strong match), and this post -> up to 3 other posts in the same
@@ -80,6 +99,7 @@ export default async function BlogPostPage({
     headline: post.title,
     description: post.excerpt,
     datePublished: post.publishedAt,
+    dateModified: post.updatedAt ?? post.publishedAt,
     author: {
       "@type": "Organization",
       name: "Paycheck Planner",
@@ -103,14 +123,49 @@ export default async function BlogPostPage({
           <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-400">
             {post.category}
           </span>
-          <p className="text-xs text-gray-500">{formatDate(post.publishedAt)}</p>
+          <p className="text-xs text-gray-500">
+            {formatDate(post.publishedAt)}
+            {post.updatedAt && post.updatedAt !== post.publishedAt ? ` \u00b7 Updated ${formatDate(post.updatedAt)}` : ""}
+          </p>
         </div>
         <h1 className="mt-2 text-4xl font-bold">{post.title}</h1>
 
-        <div
-          className="prose prose-invert mt-8 max-w-none prose-headings:text-white prose-a:text-emerald-400 prose-strong:text-white"
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
+        {post.faqs && post.faqs.length > 0 && <FaqSchema items={post.faqs} />}
+
+        {split && pitch ? (
+          <>
+            <div
+              className="prose prose-invert mt-8 max-w-none prose-headings:text-white prose-a:text-emerald-400 prose-strong:text-white prose-table:text-sm"
+              dangerouslySetInnerHTML={{ __html: split[0] }}
+            />
+            <BlogPitchInline pitch={pitch} href={signupHref} />
+            <div
+              className="prose prose-invert max-w-none prose-headings:text-white prose-a:text-emerald-400 prose-strong:text-white prose-table:text-sm"
+              dangerouslySetInnerHTML={{ __html: split[1] }}
+            />
+          </>
+        ) : (
+          <div
+            className="prose prose-invert mt-8 max-w-none prose-headings:text-white prose-a:text-emerald-400 prose-strong:text-white prose-table:text-sm"
+            dangerouslySetInnerHTML={{ __html: html }}
+          />
+        )}
+
+        {post.faqs && post.faqs.length > 0 && (
+          <section className="mt-10">
+            <h2 className="text-2xl font-bold text-white">Common questions</h2>
+            <div className="mt-4 space-y-4">
+              {post.faqs.map((f) => (
+                <div key={f.q}>
+                  <h3 className="font-semibold text-white">{f.q}</h3>
+                  <p className="mt-1 text-gray-300">{f.a}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {pitch && <BlogPitchCard pitch={pitch} href={signupHref} />}
 
         {post.showAppCard && <GetAppCard source={`blog-${post.slug}`} />}
 
@@ -145,6 +200,23 @@ export default async function BlogPostPage({
               </Link>
             </>
           )}
+        </div>
+
+        <div className="mt-10">
+          <p className="mb-3 text-sm font-semibold uppercase tracking-wide text-gray-500">
+            {isDebtTopic ? "Payoff plans by amount" : "Budgets by salary"}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {guideLinks.map((g) => (
+              <Link
+                key={g.href}
+                href={g.href}
+                className="rounded-full border border-gray-800 bg-[#0f172a] px-3 py-1.5 text-sm text-gray-300 transition hover:border-emerald-500/50 hover:text-white"
+              >
+                {g.label}
+              </Link>
+            ))}
+          </div>
         </div>
 
         {relatedPosts.length > 0 && (

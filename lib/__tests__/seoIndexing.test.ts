@@ -42,7 +42,7 @@ function allText(c: FeaturedContent): string {
 }
 
 // 1. Exactly six featured pages, all real amounts.
-check(FEATURED_SALARY_AMOUNTS.length === 3 && FEATURED_DEBT_AMOUNTS.length === 3, "six featured pages")
+check(FEATURED_SALARY_AMOUNTS.length === 7 && FEATURED_DEBT_AMOUNTS.length === 3, "ten featured pages (Jan 2 2027: +$70k, $80k, $120k, $140k)")
 check(FEATURED_SALARY_AMOUNTS.every((a) => SALARY_AMOUNTS.includes(a)), "featured salaries exist")
 check(FEATURED_DEBT_AMOUNTS.every((a) => DEBT_AMOUNTS.includes(a)), "featured debts exist")
 
@@ -58,7 +58,7 @@ for (const a of DEBT_AMOUNTS) {
   check(isFeaturedDebt(a) === (c !== null), `debt ${a}: content only when featured`)
   if (c) contents.push({ key: `debt-${a}`, c })
 }
-check(contents.length === 6, "six content blocks")
+check(contents.length === 10, "ten content blocks")
 
 // 3. Prose is well formed: sections and FAQs present, no broken values, ASCII.
 for (const { key, c } of contents) {

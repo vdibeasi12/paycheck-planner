@@ -31,6 +31,15 @@ export type BlogPost = {
   // Show the "Get the app" card (QR code on desktop, store buttons on a
   // phone) right under the article. See app/components/GetAppCard.tsx.
   showAppCard?: boolean
+  // Jan 2 2027: the date a post was last substantially revised (YYYY-MM-DD).
+  // Used for the "Updated" line, the article's dateModified and the sitemap.
+  updatedAt?: string
+  // Jan 2 2027: questions answered in the post, shown under it and sent to
+  // Google as FAQ structured data. Only questions the visible page answers.
+  faqs?: Array<{ q: string; a: string }>
+  // Jan 2 2027: which Paycheck Planner feature the post's call-outs promote
+  // (lib/blogPitches.ts). Defaults by category; "none" turns them off.
+  pitch?: "safeToSpend" | "payoff" | "credit" | "paychecks" | "savings" | "freedom" | "none"
 }
 
 export const POSTS: BlogPost[] = [
@@ -77,44 +86,81 @@ Want the short version, plus why minimum payments make this decision matter more
     title: "How Long Will It Take to Pay Off My Credit Card Debt?",
     category: "Credit",
     relatedCalculator: "debt-payoff",
+    pitch: "credit",
     excerpt:
-      "The honest answer depends on three numbers -- your balance, your rate, and your monthly payment. Here's exactly how they interact.",
+      "At 22% APR, a $5,000 balance takes about 34 months at $200 a month and about 11 years at $100. Here's the table, the formula, and how to shorten it.",
     publishedAt: "2026-08-24",
-    content: `Three numbers decide how long you'll be carrying a credit card balance: how much you owe, your interest rate, and how much you pay each month. Change any one of them and the timeline changes -- often dramatically.
+    updatedAt: "2027-01-02",
+    content: `**The short answer:** at a typical 22% APR, a $5,000 credit card balance takes about **34 months** to pay off at $200 a month, with about **$1,750** in interest. At $100 a month it takes more than **11 years** and costs about **$8,700** in interest -- more than the balance itself. Three numbers decide your timeline: the balance, the interest rate, and the monthly payment.
+
+## Payoff time by balance and payment (22% APR)
+
+Each cell shows how long a fixed monthly payment takes to clear the balance, and the total interest along the way. No new charges are added.
+
+| Balance | $100/month | $200/month | $300/month | $500/month |
+|---|---|---|---|---|
+| $2,000 | 26 months, $514 | 12 months, $230 | 8 months, $153 | 5 months, $97 |
+| $5,000 | 11.4 years, $8,678 | 34 months, $1,750 | 21 months, $1,022 | 12 months, $574 |
+| $10,000 | Never (interest is ~$183/month) | 11.4 years, $17,356 | 52 months, $5,596 | 26 months, $2,571 |
+
+Look at the $10,000 row: at $100 a month the balance never goes down, because the card charges about $183 of interest every month. Any payment below the monthly interest just keeps the debt alive.
+
+## How much does the interest rate matter?
+
+Here is the same $5,000 balance at $200 a month, at different rates:
+
+- **18% APR:** 32 months, about $1,314 in interest
+- **22% APR:** 34 months, about $1,750
+- **26% APR:** 37 months, about $2,280
+- **29.99% APR:** 40 months, about $2,943
+
+Going from 29.99% to 18% saves more than $1,600 on the same payment. That's why a lower rate -- through a balance transfer, a hardship program, or simply asking your issuer -- is worth a phone call.
 
 ## Why minimum payments are a trap
 
-Credit card minimum payments are usually calculated as a small percentage of your balance (often 1-3%), which means as your balance drops, your minimum payment drops too. That sounds convenient. It's actually what keeps you in debt for years.
+Credit card minimum payments are usually a small percentage of the balance (often about 1% plus that month's interest), so the minimum shrinks as the balance shrinks. That feels convenient, but it stretches the debt out for years.
 
-Take a $5,000 balance at 22% APR with a minimum payment formula common among major issuers (roughly 1% of the balance plus that month's interest). Paying only the minimum every month, it takes **about 19 years** to pay off, and you'll pay **over $8,000 in interest** -- more than the original balance itself. The minimum payment isn't designed to get you out of debt quickly -- it's designed to keep the balance (and the interest) alive as long as possible.
+Take a $5,000 balance at 22% APR paid with a minimum of roughly 1% of the balance plus interest. Paying only the minimum, it takes **about 19 years** and costs **around $8,100** in interest. Switching to a fixed $150 a month instead finishes in about **4.3 years** with about **$2,800** of interest. The single biggest improvement you can make is to stop letting the minimum shrink: pick a fixed amount and keep paying it.
 
-## The three levers you actually control
+## The formula, if you want to check it yourself
 
-**1. Your balance.** Obviously the starting point, but also the one thing a payoff calculator can't change for you.
+For a fixed monthly payment, the number of months is:
 
-**2. Your interest rate.** Sometimes you can lower this -- a balance transfer to a 0% intro APR card, a hardship program with your issuer, or simply paying off the highest-rate card first if you're juggling several (see: [the debt avalanche method](/university/debt/debt-snowball-vs-debt-avalanche)). Even a few points of rate reduction meaningfully shortens the timeline.
+**months = -ln(1 - (r x B) / P) / ln(1 + r)**
 
-**3. Your monthly payment.** This is the lever with the most immediate impact, and it's fully in your control starting today.
+where **B** is the balance, **P** is the monthly payment, and **r** is the monthly rate (APR / 12 / 100). For $5,000 at 22% APR and $200 a month, r is about 0.01833, so months = -ln(1 - 91.67 / 200) / ln(1.01833), which is about 34. If **r x B** is bigger than **P**, the payment doesn't cover the interest and the balance never reaches zero.
 
-## A real example
+## Five ways to shorten the timeline
 
-$5,000 balance, 22% APR:
+1. **Pay a fixed amount, not the minimum.** Even $50 above the minimum changes the math meaningfully.
+2. **Stop adding new charges.** New purchases push the payoff date back every month.
+3. **Lower the rate.** A 0% balance transfer can work if you check the fee (often 3% to 5%) and can clear it before the promo ends.
+4. **Pay every payday.** Splitting the payment across paychecks lowers the average balance interest is charged on, and paying half every two weeks adds up to one extra full payment a year.
+5. **Use the avalanche with more than one card.** Send extra money to the highest-rate card first (see [snowball vs. avalanche](/blog/debt-snowball-vs-debt-avalanche)).
 
-- Minimum payments only (~1% of balance + interest): **about 19 years**, total interest around **$8,100**
-- $150/month fixed: **~4.3 years**, total interest around **$2,800**
-- $250/month fixed: **~2.2 years**, total interest around **$1,300**
+## Where to start today
 
-The jump from "minimum" to "$150 fixed" is the single biggest change you can make -- it cuts the timeline from nearly two decades to about four years, and the total interest by roughly two-thirds.
+Find your balance and APR on your latest statement, pick a fixed monthly payment you can actually keep, and set it to pay automatically the day after payday. Then check that the payment still leaves every other bill covered until your next paycheck -- that's the part most payoff calculators skip.
 
-## Where to actually start
-
-1. Find your real interest rate and current balance (your statement has both).
-2. Decide on a fixed monthly amount you can commit to -- more than the minimum, even by $50, changes the math meaningfully.
-3. If you're carrying more than one card, decide whether you're going avalanche (highest rate first) or snowball (smallest balance first).
-
-Paycheck Planner's payoff calculator does this math for you against your real balances and rates, so you can see your actual payoff date -- not a rough estimate -- before you commit to a monthly number.
-
-For more on turning that estimate into a real target, see [Calculating your real debt-free date](/university/debt/calculating-your-real-debt-free-date) in Paycheck Planner University.`,
+For more on turning an estimate into a firm target, see [Calculating your real debt-free date](/university/debt/calculating-your-real-debt-free-date) in Paycheck Planner University.`,
+    faqs: [
+      {
+        q: "How long does it take to pay off $5,000 on a credit card?",
+        a: "At 22% APR with no new charges, about 34 months at $200 a month (about $1,750 in interest), 21 months at $300, or 12 months at $500. At $100 a month it takes more than 11 years.",
+      },
+      {
+        q: "How long does it take to pay off $10,000 in credit card debt?",
+        a: "At 22% APR, about 26 months at $500 a month (about $2,571 in interest) or 52 months at $300. At $100 a month it never gets paid off, because the monthly interest is about $183.",
+      },
+      {
+        q: "Why is my credit card balance not going down?",
+        a: "Your payment is probably close to, or below, the interest charged each month. Monthly interest is roughly the balance times the APR divided by 12. If your payment barely covers that, almost nothing goes to the balance.",
+      },
+      {
+        q: "Does paying my credit card every two weeks help?",
+        a: "Yes, a little. Card interest is charged on your average daily balance, so paying sooner lowers it, and paying half your monthly amount every two weeks adds up to 13 full payments a year instead of 12.",
+      },
+    ],
   },
   {
     slug: "budgeting-biweekly-paycheck-monthly-bills",
@@ -807,6 +853,7 @@ Paycheck Planner projects your actual weekly pay dates forward and flags which m
   },
   {
     slug: "whats-new-paycheck-planner-december-2026",
+    pitch: "none",
     title: "What's New in Paycheck Planner: December 2026 Update",
     category: "Paychecks",
     relatedCalculator: "paycheck",
@@ -1074,6 +1121,7 @@ If you'd rather not redo the math each time, [Paycheck Planner](/signup) keeps y
   },
   {
     slug: "paycheck-planner-iphone-app-store",
+    pitch: "none",
     title: "Paycheck Planner Is Now on iPhone: Download It From the App Store",
     category: "Paychecks",
     relatedCalculator: "paycheck",

@@ -11,7 +11,16 @@ export default function StructuredData() {
         legalName: "DiBeasi Global Investments LLC",
         url: "https://paycheckplanner.ai",
         logo: "https://paycheckplanner.ai/logo.png",
-        sameAs: ["https://play.google.com/store/apps/details?id=com.dibeasi.paycheckplanner"],
+        alternateName: ["Paycheck Planner app", "PaycheckPlanner"],
+        // Jan 2 2027: every official profile, so Google can connect the
+        // brand name (a common phrase) to this site and its apps.
+        sameAs: [
+          "https://play.google.com/store/apps/details?id=com.dibeasi.paycheckplanner",
+          "https://apps.apple.com/app/id6802859732",
+          "https://www.linkedin.com/company/paycheck-planner/",
+          "https://www.youtube.com/@thedailyyield-io",
+          "https://x.com/PaycheckPlanner",
+        ],
       },
       {
         "@type": "WebSite",
@@ -22,7 +31,9 @@ export default function StructuredData() {
       },
       {
         "@type": "SoftwareApplication",
+        "@id": "https://paycheckplanner.ai/#app",
         name: "Paycheck Planner",
+        alternateName: "Paycheck Planner app",
         applicationCategory: "FinanceApplication",
         operatingSystem: "Web, iOS, Android",
         url: "https://paycheckplanner.ai",
