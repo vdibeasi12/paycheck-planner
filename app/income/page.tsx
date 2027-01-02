@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase/client'
 import { Plus, Trash2, Wallet, ChevronDown, ChevronUp, Pencil, Check, X, ArrowLeftRight } from 'lucide-react'
 import SmartCapture from '@/components/SmartCapture'
 import { useFormatCurrency } from '@/lib/i18n/formatCurrency'
+import { payScheduleLabel } from '@/lib/schedule'
 import { monthlyFactor } from '@/lib/monthlyFactor'
 import { consumeCapturePrefill } from '@/lib/capturePrefill'
 import { checkAchievementsAndCelebrate } from '@/lib/checkAchievements'
@@ -37,6 +38,9 @@ interface Income {
   // pooled Safe-to-Spend total but doesn't move any specific account's own
   // auto-adjusted balance (see lib/cashBalance.ts's projectAccountBalance).
   cash_account_id: string | null
+  // Jan 2 2027: second fixed pay day for "Twice a month" (1-31, 31 = last
+  // day). Optional in the type because the column is new.
+  second_pay_day?: number | null
 }
 
 type CashAccountOption = { id: string; kind: 'checking' | 'savings'; name: string }
@@ -53,6 +57,9 @@ const TRANSFER_TYPE = 'transfer'
 const FREQUENCIES = [
   { value: 'weekly', label: 'Weekly' },
   { value: 'biweekly', label: 'Every 2 weeks' },
+  // Jan 2 2027 (audit Phase 2): paid on two fixed days each month, e.g. the
+  // 1st and 15th -- see lib/schedule.ts's semimonthlyDays.
+  { value: 'semimonthly', label: 'Twice a month' },
   { value: 'monthly', label: 'Monthly' },
   { value: 'quarterly', label: 'Quarterly' },
   { value: 'annual', label: 'Annual' },
@@ -72,6 +79,78 @@ const EMPTY_DETAILS = {
 
 type DetailsTab = 'taxes' | 'deductions'
 
+// Jan 2 2027 (audit Phase 2): a twice-a-month row needs its next pay date
+// (the first of the two days) and a second, different day. Returns the
+// message to show, or null when the row is fine or is not twice a month.
+function checkSemimonthly(frequency: string, nextPayDate: string, secondPayDay: string): string | null {
+  if (frequency !== 'semimonthly') return null
+  if (!nextPayDate) return 'Add your next pay date -- one of your two pay days.'
+  const second = Number(secondPayDay)
+  if (!Number.isInteger(second) || second < 1 || second > 31) return 'Pick your other pay day each month.'
+  const first = new Date(nextPayDate + 'T00:00:00').getDate()
+  if (second === first) return 'Your two pay days need to be different days of the month.'
+  return null
+}
+
+// The second_pay_day column is added by a database migration. If a
+// twice-a-month row is saved before that migration has run, say so plainly
+// instead of a generic failure.
+function saveErrorMessage(error: unknown, fallback: string): string {
+  const msg = String((error as { message?: string })?.message ?? '')
+  if (msg.includes('second_pay_day')) {
+    return 'Twice-a-month pay is still being set up on our side. Please try again in a little while, or pick another schedule for now.'
+  }
+  return fallback
+}
+
+function capitalize(text: string): string {
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : text
+}
+
+function dayLabel(n: number): string {
+  if (n === 31) return 'Last day of the month'
+  const mod100 = n % 100
+  const suffix =
+    mod100 >= 11 && mod100 <= 13 ? 'th' : n % 10 === 1 ? 'st' : n % 10 === 2 ? 'nd' : n % 10 === 3 ? 'rd' : 'th'
+  return `${n}${suffix}`
+}
+
+function SecondPayDayField({
+  value,
+  onChange,
+  nextPayDate,
+  compact = false,
+}: {
+  value: string
+  onChange: (v: string) => void
+  nextPayDate: string
+  compact?: boolean
+}) {
+  const first = nextPayDate ? new Date(nextPayDate + 'T00:00:00').getDate() : null
+  return (
+    <div>
+      <label className={compact ? 'text-gray-500 text-xs block mb-1' : 'text-gray-400 text-sm block mb-2'}>
+        Other pay day each month
+        {first ? <span className="text-gray-500"> (besides the {dayLabel(first)})</span> : null}
+      </label>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full bg-[#1a233a] border border-gray-700 rounded px-3 py-2 text-white"
+      >
+        <option value="">Choose a day</option>
+        {Array.from({ length: 31 }, (_, k) => k + 1)
+          .filter((d) => d !== first)
+          .map((d) => (
+            <option key={d} value={String(d)}>
+              {dayLabel(d)}
+            </option>
+          ))}
+      </select>
+    </div>
+  )
+}
+
 export default function IncomePage() {
   const formatMoney = useFormatCurrency()
   const [items, setItems] = useState<Income[]>([])
@@ -82,6 +161,7 @@ export default function IncomePage() {
   // row's own frequency.
   const [frequency, setFrequency] = useState('biweekly')
   const [nextPayDate, setNextPayDate] = useState('')
+  const [secondPayDay, setSecondPayDay] = useState('')
   const [isTransfer, setIsTransfer] = useState(false)
   const [depositAccountId, setDepositAccountId] = useState('')
   const [cashAccounts, setCashAccounts] = useState<CashAccountOption[]>([])
@@ -105,6 +185,10 @@ export default function IncomePage() {
   const [editAmount, setEditAmount] = useState('')
   const [editFrequency, setEditFrequency] = useState('monthly')
   const [editNextPayDate, setEditNextPayDate] = useState('')
+  const [editSecondPayDay, setEditSecondPayDay] = useState('')
+  // Whether the row being edited already had a second pay day, so switching
+  // it away from "Twice a month" clears the stored day.
+  const [editHadSecondDay, setEditHadSecondDay] = useState(false)
   const [editIsTransfer, setEditIsTransfer] = useState(false)
   const [editDepositAccountId, setEditDepositAccountId] = useState('')
 
@@ -190,6 +274,11 @@ export default function IncomePage() {
       )
       if (!proceed) return
     }
+    const semimonthlyError = checkSemimonthly(frequency, nextPayDate, secondPayDay)
+    if (semimonthlyError) {
+      alert(semimonthlyError)
+      return
+    }
     try {
       const { data: userAuth } = await supabase.auth.getUser()
       if (!userAuth.user) {
@@ -205,12 +294,16 @@ export default function IncomePage() {
         next_pay_date: nextPayDate || null,
         details: detailsPayload(),
         cash_account_id: depositAccountId || null,
+        // Only sent for twice-a-month rows, so every other row saves exactly
+        // as before even where the column does not exist yet.
+        ...(frequency === 'semimonthly' ? { second_pay_day: Number(secondPayDay) } : {}),
       })
       if (error) throw error
       setSource('')
       setAmount('')
       setFrequency('biweekly')
       setNextPayDate('')
+      setSecondPayDay('')
       setIsTransfer(false)
       setDepositAccountId('')
       setShowDetails(false)
@@ -222,7 +315,7 @@ export default function IncomePage() {
       checkAchievementsAndCelebrate()
     } catch (error) {
       console.error('Error adding income:', error)
-      alert('Failed to add income')
+      alert(saveErrorMessage(error, 'Failed to add income'))
     }
   }
 
@@ -280,6 +373,8 @@ export default function IncomePage() {
     setEditAmount(String(i.amount ?? ''))
     setEditFrequency(i.frequency ?? 'monthly')
     setEditNextPayDate(i.next_pay_date ?? '')
+    setEditSecondPayDay(i.second_pay_day != null ? String(i.second_pay_day) : '')
+    setEditHadSecondDay(i.second_pay_day != null)
     setEditIsTransfer(i.income_type === TRANSFER_TYPE)
     setEditDepositAccountId(i.cash_account_id ?? '')
   }
@@ -287,6 +382,11 @@ export default function IncomePage() {
   async function saveEdit(id: string) {
     if (!editSource || !editAmount) {
       alert('Please enter a source and amount')
+      return
+    }
+    const semimonthlyError = checkSemimonthly(editFrequency, editNextPayDate, editSecondPayDay)
+    if (semimonthlyError) {
+      alert(semimonthlyError)
       return
     }
     try {
@@ -299,6 +399,11 @@ export default function IncomePage() {
           income_type: editIsTransfer ? TRANSFER_TYPE : null,
           next_pay_date: editNextPayDate || null,
           cash_account_id: editDepositAccountId || null,
+          ...(editFrequency === 'semimonthly'
+            ? { second_pay_day: Number(editSecondPayDay) }
+            : editHadSecondDay
+              ? { second_pay_day: null }
+              : {}),
         })
         .eq('id', id)
       if (error) throw error
@@ -306,7 +411,7 @@ export default function IncomePage() {
       loadIncome()
     } catch (error) {
       console.error('Error updating income:', error)
-      alert('Failed to save changes')
+      alert(saveErrorMessage(error, 'Failed to save changes'))
     }
   }
 
@@ -386,7 +491,10 @@ export default function IncomePage() {
                 </div>
                 <div>
                   <label className="text-gray-400 text-sm block mb-2">
-                    Next pay date <span className="text-gray-500">(so it shows on your Calendar)</span>
+                    Next pay date{' '}
+                    <span className="text-gray-500">
+                      {frequency === 'semimonthly' ? '(one of your two pay days)' : '(so it shows on your Calendar)'}
+                    </span>
                   </label>
                   <input
                     type="date"
@@ -395,6 +503,9 @@ export default function IncomePage() {
                     className="w-full bg-[#1a233a] border border-gray-700 rounded px-3 py-2 text-white"
                   />
                 </div>
+                {frequency === 'semimonthly' && (
+                  <SecondPayDayField value={secondPayDay} onChange={setSecondPayDay} nextPayDate={nextPayDate} />
+                )}
 
                 <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
                   <input
@@ -675,6 +786,14 @@ export default function IncomePage() {
                             className="w-full bg-[#1a233a] border border-gray-700 rounded px-3 py-2 text-white"
                           />
                         </div>
+                        {editFrequency === 'semimonthly' && (
+                          <SecondPayDayField
+                            value={editSecondPayDay}
+                            onChange={setEditSecondPayDay}
+                            nextPayDate={editNextPayDate}
+                            compact
+                          />
+                        )}
                         <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
                           <input
                             type="checkbox"
@@ -730,7 +849,9 @@ export default function IncomePage() {
                             </span>
                           )}
                         </h3>
-                        <p className="text-gray-400 text-sm capitalize">{i.frequency}</p>
+                        <p className="text-gray-400 text-sm">
+                          {capitalize(payScheduleLabel(i.frequency, i.next_pay_date, i.second_pay_day))}
+                        </p>
                       </div>
                       <div className="flex items-center gap-4">
                         <div className="text-right">

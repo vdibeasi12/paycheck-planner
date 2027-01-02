@@ -135,12 +135,12 @@ export async function GET(req: Request) {
 
     const { data: incomes } = await db
       .from("income")
-      .select("name, amount, frequency, next_pay_date")
+      .select("*")
       .eq("user_id", pref.user_id)
 
     const upcoming = (incomes || []).filter((inc: any) => {
       if (!inc.next_pay_date || !inc.frequency) return false
-      const dates = occurrencesInMonth(inc.next_pay_date, inc.frequency as Frequency, targetYear, targetMonth)
+      const dates = occurrencesInMonth(inc.next_pay_date, inc.frequency as Frequency, targetYear, targetMonth, inc.second_pay_day)
       return dates.includes(targetISO)
     })
 

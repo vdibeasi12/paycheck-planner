@@ -54,7 +54,7 @@ export type PaydayBrief = {
 // half the data.
 export async function loadPlanInputs(db: SupabaseClient<any, any, any>, userId: string): Promise<PlanInputs | null> {
   const [incomeRes, billsRes, debtsRes, goalsRes, cashRes] = await Promise.all([
-    db.from("income").select("name, amount, frequency, income_type, next_pay_date, cash_account_id").eq("user_id", userId),
+    db.from("income").select("*").eq("user_id", userId),
     db
       .from("bills")
       .select("id, name, amount, frequency, due_date, paid_through, bimonthly_parity, cash_account_id")

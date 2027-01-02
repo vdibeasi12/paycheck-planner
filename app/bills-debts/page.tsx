@@ -332,7 +332,7 @@ export default function BillsAndDebtsPage() {
             'id, name, balance, original_balance, interest_rate, minimum_payment, due_date, debt_type, escrow_payment, covered_by_transfer, grace_period_days, paid_through, cash_account_id, created_at'
           ),
         supabase.from('cash_accounts').select('id, kind, name, balance, balance_as_of').order('kind').order('name'),
-        supabase.from('income').select('amount, frequency, next_pay_date, income_type'),
+        supabase.from('income').select('*'),
         supabase.auth.getUser(),
       ])
       if (billsData) setBills(billsData)

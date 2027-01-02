@@ -72,7 +72,7 @@ export async function GET(req: Request) {
     const userId = profile.id as string
 
     const [{ data: incomeData }, { data: billsData }, { data: debtsData }, { data: goalsData }] = await Promise.all([
-      db.from("income").select("amount, frequency, next_pay_date, income_type").eq("user_id", userId),
+      db.from("income").select("*").eq("user_id", userId),
       db.from("bills").select("amount, due_date").eq("user_id", userId),
       db.from("debts").select("minimum_payment, due_date").eq("user_id", userId),
       db.from("financial_goals").select("target_amount, current_amount, deadline, status").eq("user_id", userId),

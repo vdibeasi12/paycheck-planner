@@ -26,6 +26,9 @@ export type CycleIncome = {
   // Spend total (resolveStartingCash doesn't filter by this), it just
   // doesn't move any single account's own projected balance until assigned.
   cash_account_id?: string | null
+  // Jan 2 2027: the second fixed pay day for frequency "semimonthly" (see
+  // lib/schedule.ts's semimonthlyDays). Ignored for every other frequency.
+  second_pay_day?: number | null
 }
 
 export type CycleBill = {
@@ -239,7 +242,7 @@ export function projectIncomeOccurrences(
     const year = Math.floor(idx / 12)
     const month = idx % 12
     for (const inc of real) {
-      const dates = occurrencesInMonth(inc.next_pay_date!, (inc.frequency || "monthly") as Frequency, year, month)
+      const dates = occurrencesInMonth(inc.next_pay_date!, (inc.frequency || "monthly") as Frequency, year, month, inc.second_pay_day)
       for (const date of dates) {
         out.push({ date, amount: Number(inc.amount) || 0 })
       }
@@ -268,7 +271,7 @@ export function projectTransferOccurrences(
     const year = Math.floor(idx / 12)
     const month = idx % 12
     for (const inc of transfers) {
-      const dates = occurrencesInMonth(inc.next_pay_date!, (inc.frequency || "monthly") as Frequency, year, month)
+      const dates = occurrencesInMonth(inc.next_pay_date!, (inc.frequency || "monthly") as Frequency, year, month, inc.second_pay_day)
       for (const date of dates) {
         out.push({ date, amount: Number(inc.amount) || 0 })
       }

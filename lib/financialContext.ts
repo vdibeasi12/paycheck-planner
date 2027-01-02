@@ -30,6 +30,7 @@ import { computeMonthlyDebtCapacity } from "@/lib/monthlyDebtCapacity"
 import { computeAccountSplitSafeToSpend } from "@/lib/accountSafeToSpend"
 import { resolveStartingCash, savingsAccountIdsOf, type CashAccountRow } from "@/lib/cashBalance"
 import { excludeTransferCoveredDebts, toISODate } from "@/lib/paycheckCycles"
+import { payScheduleLabel } from "@/lib/schedule"
 import { simulate, monthLabel, strategiesTie, type Debt } from "@/lib/payoffSimulate"
 import { newLoadTracker, rowsOrFail, didAnyLoadFail } from "@/lib/dataLoad"
 import { computePlanResilience, computeAccountSplitPlanResilience, nearestWeakCycle, type PlanResilienceResult } from "@/lib/planResilience"
@@ -424,7 +425,7 @@ export function buildFinancialFile(input: FinancialFileInput): string {
   L.push("", `INCOME [ENTERED] (${realIncome.length})`)
   if (realIncome.length === 0) L.push("- No income entered.")
   for (const i of realIncome.slice(0, MAX_LIST)) {
-    L.push(`- ${i.name || "Income"}: ${money(num(i.amount))} ${i.frequency || ""}${i.next_pay_date ? `, next pay date ${i.next_pay_date}` : ", no next pay date set"}`)
+    L.push(`- ${i.name || "Income"}: ${money(num(i.amount))} ${payScheduleLabel(i.frequency, i.next_pay_date, i.second_pay_day)}${i.next_pay_date ? `, next pay date ${i.next_pay_date}` : ", no next pay date set"}`)
   }
   const transfers = income.filter((i) => i.income_type === "transfer")
   for (const t of transfers.slice(0, MAX_LIST)) {
@@ -464,7 +465,9 @@ export async function loadFinancialFile(
     supabase.from("profiles").select("display_currency").eq("id", userId).maybeSingle(),
     supabase
       .from("income")
-      .select("name, amount, frequency, income_type, next_pay_date, cash_account_id")
+      // Jan 2 2027: "*" so second_pay_day (twice-a-month pay) comes along
+      // whenever the column exists, without breaking if it does not yet.
+      .select("*")
       .eq("user_id", userId),
     supabase
       .from("bills")

@@ -39,6 +39,16 @@ export default function SafeToSpendModeSwitch({
     } catch {
       // Private browsing or blocked site data -- Simple is a fine default.
     }
+    // Jan 2 2027: adopting the saved view above changes how tall the page is
+    // AFTER the browser has already jumped to a #hash (the old Survival Mode
+    // link lands on #balances), leaving the view mid-page. Jump again once
+    // the new layout has painted.
+    if (window.location.hash) {
+      const id = window.location.hash.slice(1)
+      window.setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ block: "start" })
+      }, 60)
+    }
   }, [])
 
   function choose(next: Mode) {

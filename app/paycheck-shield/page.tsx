@@ -51,7 +51,7 @@ export default async function PaycheckShieldPage() {
   if (!user) redirect("/login")
 
   const [incomeRes, billsRes, debtsRes, goalsRes, cashRes] = await Promise.all([
-    supabase.from("income").select("amount, frequency, next_pay_date, income_type, cash_account_id").eq("user_id", user.id),
+    supabase.from("income").select("*").eq("user_id", user.id),
     supabase
       .from("bills")
       .select("id, name, amount, due_date, paid_through, frequency, bimonthly_parity, cash_account_id")
