@@ -46,7 +46,14 @@ import PlanRiskBanner from "@/app/components/PlanRiskBanner"
 // Safe-to-Spend section (same tables, same columns, same
 // resolveStartingCash call) -- this page and the Dashboard must never read
 // a different starting balance for the same user.
-export default async function SafeToSpendPage() {
+export default async function SafeToSpendPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ from?: string }>
+}) {
+  // Jan 2 2027 (audit Phase 2): setup finishes here with ?from=setup, and the
+  // first visit explains the number in three lines.
+  const fromSetup = (await searchParams)?.from === "setup"
   const supabase = await createClient()
 
   const {
@@ -68,7 +75,9 @@ export default async function SafeToSpendPage() {
   const [incomeRes, billsRes, debtsRes, goalsRes, cashRes] = await Promise.all([
     supabase
       .from("income")
-      .select("amount, frequency, income_type, next_pay_date, cash_account_id")
+      // Jan 2 2027: "*" so second_pay_day (twice-a-month pay) comes along
+      // whenever the column exists, without breaking if it does not yet.
+      .select("*")
       .eq("user_id", user.id),
     supabase
       .from("bills")
@@ -307,6 +316,20 @@ export default async function SafeToSpendPage() {
         <h1 className="text-2xl font-bold text-primary">Safe to Spend</h1>
       </div>
 
+      {fromSetup && (
+        <div className="mb-5 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5">
+          <p className="font-semibold text-primary">You&apos;re set up. Here&apos;s how your number works:</p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-secondary">
+            <li>It starts from the checking balance you entered.</li>
+            <li>
+              Every bill and debt payment is set aside before its due day, and each paycheck is counted on the day it
+              lands.
+            </li>
+            <li>The lowest your balance gets along the way is what&apos;s safe to spend today.</li>
+          </ol>
+          <p className="mt-2 text-xs text-muted">Savings and goals are never subtracted. Update your balance any time below.</p>
+        </div>
+      )}
       {split.isSplit && <UncountedItemsNotice items={uncounted} className="mb-4" />}
       {split.isSplit && risk && (
         <div className="mb-4">

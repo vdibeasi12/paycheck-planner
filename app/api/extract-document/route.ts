@@ -70,7 +70,7 @@ If detectedType is "income", fields is:
 {
   "name": string or null,
   "amount": number or null,
-  "frequency": one of exactly "weekly" | "biweekly" | "monthly" | "quarterly" | "annual", or null if the pay period isn't clearly one of these,
+  "frequency": one of exactly "weekly" | "biweekly" | "semimonthly" | "monthly" | "quarterly" | "annual" ("semimonthly" = paid twice a month on fixed dates, e.g. the 1st and 15th; "biweekly" = every two weeks), or null if the pay period isn't clearly one of these,
   "details": {
     "grossPay": number or null,
     "federalTax": number or null,

@@ -27,6 +27,7 @@ interface IncomeRow {
   amount: number
   frequency: string
   next_pay_date: string | null
+  second_pay_day?: number | null
 }
 
 interface CalendarEvent {
@@ -61,7 +62,7 @@ export default function CalendarPage() {
         const [billsRes, debtsRes, incomeRes] = await Promise.all([
           supabase.from('bills').select('id, name, amount, due_date'),
           supabase.from('debts').select('id, name, minimum_payment, due_date'),
-          supabase.from('income').select('id, name, amount, frequency, next_pay_date'),
+          supabase.from('income').select('*'),
         ])
         if (billsRes.data) setBills(billsRes.data as BillRow[])
         if (debtsRes.data) setDebts(debtsRes.data as DebtRow[])
@@ -98,7 +99,8 @@ export default function CalendarPage() {
         inc.next_pay_date,
         inc.frequency as Frequency,
         cursor.year,
-        cursor.month
+        cursor.month,
+        inc.second_pay_day
       )
       for (const date of dates) {
         list.push({ date, type: 'income', name: inc.name, amount: Number(inc.amount) || 0 })
@@ -152,7 +154,7 @@ export default function CalendarPage() {
         }
       }
       for (const inc of income) {
-        const dates = occurrencesInMonth(inc.next_pay_date, inc.frequency as Frequency, w.year, w.month)
+        const dates = occurrencesInMonth(inc.next_pay_date, inc.frequency as Frequency, w.year, w.month, inc.second_pay_day)
         for (const date of dates) {
           if (date >= today && date <= cutoffISO) {
             list.push({ date, type: 'income', name: inc.name, amount: Number(inc.amount) || 0 })

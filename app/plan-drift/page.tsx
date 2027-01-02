@@ -30,7 +30,7 @@ export default async function PlanDriftPage() {
     // the plan with only amount + due date, so a quarterly bill, a bill
     // marked paid, or a debt paid by automatic transfer showed up as "drift"
     // that never happened. Same inputs on both sides = only real changes.
-    supabase.from("income").select("amount, frequency, income_type, next_pay_date, cash_account_id").eq("user_id", user.id),
+    supabase.from("income").select("*").eq("user_id", user.id),
     supabase
       .from("bills")
       .select("id, name, amount, frequency, due_date, paid_through, bimonthly_parity, cash_account_id")

@@ -1,4 +1,19 @@
-export type Frequency = "weekly" | "biweekly" | "monthly" | "quarterly" | "annual"
+export type Frequency = "weekly" | "biweekly" | "semimonthly" | "monthly" | "quarterly" | "annual"
+
+// Jan 2 2027 (audit Phase 2; Vince approved): "semimonthly" -- paid on two
+// fixed days every month (the 1st and 15th, the 15th and the last day, the
+// 5th and 20th...). The first day comes from the row's next_pay_date, the
+// second from income.second_pay_day (1-31; 31 means "the last day of the
+// month" and is clamped like any other day, so it lands on Feb 28/29).
+// A row saved without a second day (older rows, a failed write) falls back
+// to the day 15 days away from the first, so a twice-a-month row is never
+// silently treated as once a month.
+export function semimonthlyDays(anchorDay: number, secondPayDay?: number | null): [number, number] {
+  const a = Math.min(31, Math.max(1, Math.round(anchorDay)))
+  let b = secondPayDay != null && Number.isFinite(Number(secondPayDay)) ? Math.round(Number(secondPayDay)) : NaN
+  if (!(b >= 1 && b <= 31) || b === a) b = a <= 15 ? a + 15 : a - 15
+  return a < b ? [a, b] : [b, a]
+}
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 
@@ -44,6 +59,43 @@ function daysApart(from: Date, to: Date): number {
   return Math.round((to.getTime() - from.getTime()) / MS_PER_DAY)
 }
 
+function ordinal(n: number): string {
+  if (n >= 31) return "last day"
+  const mod100 = n % 100
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`
+  return `${n}${n % 10 === 1 ? "st" : n % 10 === 2 ? "nd" : n % 10 === 3 ? "rd" : "th"}`
+}
+
+// Plain-words schedule for lists and the AI's client file, e.g. "every 2
+// weeks" or "twice a month (the 1st and 15th)". Unknown values are shown
+// as stored rather than guessed.
+export function payScheduleLabel(
+  frequency: string | null | undefined,
+  nextPayDate?: string | null,
+  secondPayDay?: number | null
+): string {
+  switch (frequency) {
+    case "weekly":
+      return "every week"
+    case "biweekly":
+      return "every 2 weeks"
+    case "semimonthly": {
+      const anchor = nextPayDate ? new Date(nextPayDate + "T00:00:00") : null
+      if (!anchor || isNaN(anchor.getTime())) return "twice a month"
+      const [a, b] = semimonthlyDays(anchor.getDate(), secondPayDay)
+      return `twice a month (the ${ordinal(a)} and ${ordinal(b)})`
+    }
+    case "monthly":
+      return "monthly"
+    case "quarterly":
+      return "quarterly"
+    case "annual":
+      return "yearly"
+    default:
+      return frequency || ""
+  }
+}
+
 /**
  * Returns every occurrence (as 'YYYY-MM-DD' strings) of a recurring item that
  * falls within the given calendar month, projected from a single anchor date.
@@ -52,6 +104,7 @@ function daysApart(from: Date, to: Date): number {
  *   calendar-month boundaries.
  * - monthly/quarterly/annual: recur on the same day-of-month (clamped for
  *   short months) every 1/3/12 months from the anchor.
+ * - semimonthly: two fixed days every month (see semimonthlyDays).
  *
  * `month` is 0-indexed to match JS Date's convention.
  */
@@ -59,11 +112,25 @@ export function occurrencesInMonth(
   anchorDate: string | null | undefined,
   frequency: Frequency,
   year: number,
-  month: number
+  month: number,
+  // Only read for "semimonthly" -- see semimonthlyDays above.
+  secondPayDay?: number | null
 ): string[] {
   if (!anchorDate) return []
   const anchor = new Date(anchorDate + "T00:00:00")
   if (isNaN(anchor.getTime())) return []
+
+  // Twice a month: both days in EVERY month, like a bill's due day. A
+  // fixed-calendar schedule has no reason to stop at the anchor month, and
+  // projecting backward is what lets Safe to Spend find the paycheck that
+  // already landed this cycle (weekly/biweekly project backward too).
+  // Clamping can make the two days collide in a short month (the 29th and
+  // 31st in February both become the 28th); each is still a real paycheck,
+  // so both are returned.
+  if (frequency === "semimonthly") {
+    const [d1, d2] = semimonthlyDays(anchor.getDate(), secondPayDay)
+    return [d1, d2].map((d) => toISODate(new Date(year, month, clampDay(year, month, d))))
+  }
 
   if (frequency === "weekly" || frequency === "biweekly") {
     const intervalDays = frequency === "weekly" ? 7 : 14

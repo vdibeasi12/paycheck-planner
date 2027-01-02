@@ -80,7 +80,9 @@ export default async function DashboardPage() {
     supabase.from("debts").select("*").eq("user_id", user.id),
     supabase
       .from("income")
-      .select("amount, frequency, income_type, next_pay_date, cash_account_id")
+      // Jan 2 2027: "*" so second_pay_day (twice-a-month pay) comes along
+      // whenever the column exists, without breaking if it does not yet.
+      .select("*")
       .eq("user_id", user.id),
     supabase
       .from("bills")

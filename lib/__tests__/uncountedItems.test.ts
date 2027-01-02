@@ -64,8 +64,8 @@ check(frequencyWord("annual") === "year", "annual -> year")
       source: "checking",
       asOf: "2026-01-03",
     }).safeToSpend
-  const undated: STSDebt = { id: "cc", name: "Credit Card", minimum_payment: 400, due_date: null } as STSDebt
-  const dated: STSDebt = { ...undated, due_date: 10 } as STSDebt
+  const undated: STSDebt = { minimum_payment: 400, due_date: null }
+  const dated: STSDebt = { ...undated, due_date: 10 }
   const none = run([])
   const withUndated = run([undated])
   const withDated = run([dated])

@@ -101,11 +101,11 @@ export async function GET(req: Request) {
   const budget = await forEachWithBudget(prefs, async (pref: any) => {
     const { data: incomes } = await db
       .from("income")
-      .select("amount, frequency, next_pay_date")
+      .select("*")
       .eq("user_id", pref.user_id)
     const paydayOnTarget = (incomes || []).some((inc: any) => {
       if (!inc.next_pay_date || !inc.frequency) return false
-      return occurrencesInMonth(inc.next_pay_date, inc.frequency as Frequency, target.getFullYear(), target.getMonth()).includes(
+      return occurrencesInMonth(inc.next_pay_date, inc.frequency as Frequency, target.getFullYear(), target.getMonth(), inc.second_pay_day).includes(
         targetISO
       )
     })
