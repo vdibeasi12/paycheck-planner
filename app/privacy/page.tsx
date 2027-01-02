@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <div className="min-h-screen bg-[#020617] text-white py-12">
       <div className="max-w-4xl mx-auto px-6">
         <h1 className="text-4xl font-bold mb-2">Privacy Policy</h1>
-        <p className="text-gray-500 text-sm mb-8">Last updated: November 30, 2026</p>
+        <p className="text-gray-500 text-sm mb-8">Last updated: January 1, 2027</p>
 
         <div className="space-y-6 text-gray-300 text-sm leading-relaxed">
           <section>
@@ -30,7 +30,8 @@ export default function PrivacyPage() {
             <ul className="list-disc list-inside space-y-1 mt-2">
               <li><strong>Account data:</strong> email address, name, and authentication details (including Google sign-in if you use it).</li>
               <li><strong>Financial data you enter:</strong> debts, bills, income, goals, and related figures you choose to input.</li>
-              <li><strong>Connected account data (Autopilot, when available):</strong> read-only balances and liabilities imported through Plaid if you connect an account.</li>
+              <li><strong>Connected account data (Autopilot plan):</strong> if you connect a bank, credit card or loan account, read-only account names, types and balances, and for credit cards and loans details such as the credit limit, interest rate, minimum payment and due date, imported through Plaid.</li>
+              <li><strong>Statement uploads:</strong> if you upload a bank statement (CSV or PDF) on the Import page, the transactions in that file, which we use to find recurring bills and income.</li>
               <li><strong>Billing data:</strong> subscription tier and status. Card details are handled by our payment processors, not stored by us.</li>
               <li><strong>Usage data:</strong> device and browser type, IP address, pages or screens viewed, and similar diagnostic information.</li>
               <li><strong>Cookies and similar technologies:</strong> used to keep you signed in and to understand aggregate usage.</li>
@@ -63,7 +64,7 @@ export default function PrivacyPage() {
               <li><strong>Resend</strong> - transactional and notification emails.</li>
               <li><strong>Vercel</strong> - application hosting and basic analytics.</li>
               <li><strong>Google</strong> - optional single sign-on.</li>
-              <li><strong>Plaid</strong> (Autopilot, when available) - secure read-only access to connected financial accounts.</li>
+              <li><strong>Plaid</strong> (Autopilot plan) - secure, read-only access to the bank, credit card and loan accounts you choose to connect.</li>
               <li>
                 <strong>Anthropic</strong> - powers our AI features: the AI chat assistant, the AI insight on the dashboard, photo capture of
                 bills, statements and paystubs, and PDF statement import. Nothing is sent to Anthropic until you choose
@@ -82,15 +83,35 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-bold text-white mb-3">4. Credit Card Connections and Plaid</h2>
+            <h2 className="text-xl font-bold text-white mb-3">4. Bank and Credit Card Connections (Plaid)</h2>
             <p>
-              If you choose to connect a credit card through the Autopilot tier (when
-              launched), we use Plaid Inc. to access read-only information such as balances and
-              liabilities. We do not move money, initiate payments, or store your credit card login
-              credentials; your credentials are entered with Plaid, not with us. You can disconnect a
-              linked account at any time, which stops further access, and you can delete your account
-              to remove the imported data. Plaid's use of your information is governed by Plaid's own
-              privacy policy.
+              On the Autopilot plan you can connect bank, credit card and loan accounts. We use Plaid
+              Inc. to do this. Access is read-only: we receive account names, types and balances, and
+              for credit cards and loans, details such as the balance, credit limit, interest rate,
+              minimum payment and due date. We use this information to keep the balances and debts in
+              your plan up to date and to recalculate figures such as Safe to Spend.
+            </p>
+            <p className="mt-2">
+              We do not move money, initiate payments or transfers, or receive your bank or card login
+              credentials. You sign in with your bank through Plaid, not through us. Plaid gives us a
+              token that lets us request updated information; we keep it in our database, never show
+              it in the app, and revoke it when you disconnect. Transaction history is not imported
+              through Plaid; transactions only reach us if you upload a statement file yourself.
+            </p>
+            <p className="mt-2">
+              You can disconnect a connected institution at any time from the connections section of your Account settings.
+              Disconnecting revokes our access at Plaid and stops further updates. Balances and debts
+              that were already imported stay in your plan as your own entries until you edit or
+              delete them, or delete your account. Plaid&apos;s handling of your information is
+              governed by{" "}
+              <a href="https://plaid.com/legal/#end-user-privacy-policy" className="text-green-500 hover:text-green-400">
+                Plaid&apos;s End User Privacy Policy
+              </a>
+              . For a plain-language overview, see our{" "}
+              <a href="/security" className="text-green-500 hover:text-green-400">
+                Security &amp; Privacy
+              </a>{" "}
+              page.
             </p>
           </section>
 

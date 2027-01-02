@@ -610,6 +610,11 @@ html[data-theme="light"] {
 :where(html[data-theme="light"]) .bg-slate-900\/20 { background-color: #f8fafc; }
 :where(html[data-theme="light"]) .bg-slate-900\/40 { background-color: #f8fafc; }
 :where(html[data-theme="light"]) .bg-slate-900\/50 { background-color: #f8fafc; }
+/* Jan 1 2027: the pricing page paints its dark gradient with an inline
+   style, which the class overrides above can't reach, so in light mode the
+   text turned dark on a still-dark background (headline and the highlighted
+   Accelerate card were unreadable). */
+:where(html[data-theme="light"]) .pricing-canvas { background: var(--color-canvas) !important; }
 :where(html[data-theme="light"]) .bg-slate-900\/70 { background-color: #f8fafc; }
 :where(html[data-theme="light"]) .bg-gray-800 { background-color: #f1f5f9; }
 :where(html[data-theme="light"]) .bg-gray-800\/60 { background-color: #f1f5f9; }

@@ -42,6 +42,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
           <nav aria-label="Footer" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
             <Link href="/whats-new" className="hover:text-primary">What&apos;s new</Link>
             <Link href="/support" className="hover:text-primary">Help</Link>
+            <Link href="/security" className="hover:text-primary">Security</Link>
             <Link href="/privacy" className="hover:text-primary">Privacy</Link>
             <Link href="/terms" className="hover:text-primary">Terms</Link>
             <Link href="/disclaimer" className="hover:text-primary">Disclaimer</Link>
@@ -211,6 +212,7 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
             <div className="text-center">
               <h3 className="font-bold text-lg mb-4 text-white">Legal</h3>
               <div className="space-y-2 text-gray-400 text-sm">
+                <p><Link href="/security" className="hover:text-white transition">Security &amp; Privacy</Link></p>
                 <p><Link href="/privacy" className="hover:text-white transition">Privacy Policy</Link></p>
                 <p><Link href="/terms" className="hover:text-white transition">Terms of Service</Link></p>
                 <p><Link href="/disclaimer" className="hover:text-white transition">Disclaimer</Link></p>

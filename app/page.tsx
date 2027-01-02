@@ -13,7 +13,6 @@ import { withTimeout } from '@/lib/withTimeout'
 import { PaycheckPlannerLogo } from './components/PaycheckPlannerLogo'
 import HeroAppMock from './components/home/HeroAppMock'
 import PaycheckAllocation from './components/home/PaycheckAllocation'
-import MoneyHealthDashboard from './components/home/MoneyHealthDashboard'
 import DebtPayoffMoment from './components/home/DebtPayoffMoment'
 import Differentiation from './components/home/Differentiation'
 import SafeToSpendShowcase from './components/home/SafeToSpendShowcase'
@@ -231,6 +230,49 @@ export default function HomePage() {
       {/* Social proof / milestone -- real live member count, not a fabricated number */}
       <MemberMilestone />
 
+      {/* Jan 1 2027: the three outcomes moved up to sit right under the
+          hero, worded as the three questions the product answers, and each
+          one jumps to the section that shows it. The showcases below now run
+          in the same order (spend, bills, debt). The Money Health dashboard
+          showcase was removed from the homepage to cut the page down; Money
+          Score is still linked from the final call to action. */}
+      {/* Outcomes -- Aug 23 2026 feedback round 3: the 6-item feature
+          checklist read as a generic "every budgeting app has this" list.
+          Replaced with the 3 product OUTCOMES (not feature names) that
+          actually differentiate the product, given deliberately more
+          breathing room each so they read as statements, not checklist
+          items. Section is intentionally smaller/quieter than the major
+          showcases above it -- this is supporting evidence, not a new
+          "wow" moment competing with them. The old 6-feature copy stays in
+          en.json (feature1-6) but is no longer rendered here. */}
+      <section className="relative z-10 max-w-5xl mx-auto px-6 py-16 md:py-20">
+        <div className="text-center max-w-xl mx-auto mb-12">
+          <h2 className="text-[26px] md:text-[32px] font-extrabold leading-tight mb-3">{t('home.outcomesHeading')}</h2>
+          <p className="text-gray-500 text-base">{t('home.outcomesSubheading')}</p>
+        </div>
+        <div className="grid sm:grid-cols-3 gap-10 sm:gap-8">
+          {[
+            { title: t('home.outcome1Title'), desc: t('home.outcome1Desc'), icon: Wallet, href: '#spend' },
+            { title: t('home.outcome2Title'), desc: t('home.outcome2Desc'), icon: ShieldCheck, href: '#bills' },
+            { title: t('home.outcome3Title'), desc: t('home.outcome3Desc'), icon: TrendingDown, href: '#debt' },
+          ].map((o, i) => (
+            <a
+              key={i}
+              href={o.href}
+              onClick={() => trackCta(`outcome_${i + 1}`)}
+              className="block rounded-2xl border border-transparent p-3 -m-3 text-center sm:text-left transition hover:border-gray-800 hover:bg-white/[0.02]"
+            >
+              <div className="w-11 h-11 rounded-xl bg-green-500/10 border border-green-500/20 flex items-center justify-center mb-4 mx-auto sm:mx-0">
+                <o.icon className="text-green-400" size={20} />
+              </div>
+              <h3 className="text-lg font-extrabold text-green-400 mb-2">{o.title}</h3>
+              <p className="text-gray-300 text-lg leading-snug">{o.desc}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <div id="spend" className="scroll-mt-24">
       {/* SAFE TO SPEND + PAYCHECK SHIELD -- Nov 30 2026 (Phase 2): the two
           features that most set the product apart, shown with the app's own
           engines' output for the sample household. */}
@@ -240,7 +282,9 @@ export default function HomePage() {
         desc={t('home.stsDesc')}
         sample={sample}
       />
+      </div>
 
+      <div id="bills" className="scroll-mt-24">
       {/* PLAN -- "Where does my paycheck actually go?" One proportional bar
           carries the whole idea; see PaycheckAllocation for detail. */}
       <PaycheckAllocation
@@ -249,17 +293,15 @@ export default function HomePage() {
         desc={t('home.allocationDesc')}
         sample={sample}
       />
+      </div>
 
-      {/* CONTROL -- financial health as an actual dashboard, not four text
-          blocks. Also folds in the progress-milestone strip that used to be
-          its own separate showcase section further down the page. */}
-      <MoneyHealthDashboard
-        eyebrow={t('home.moneyHealthEyebrow')}
-        heading={t('home.moneyHealthHeading')}
-        desc={t('home.moneyHealthDesc')}
-        ctaLabel={t('home.moneyScoreCta')}
-        sample={sample}
-      />
+      <div id="debt" className="scroll-mt-24">
+      {/* DEBT -- "Pay debt strategically." Rebuilt Aug 2026: the 7-months
+          headline now sits above two literal timeline tracks (current path
+          vs optimized plan) instead of a strategy-vs-strategy date pair, so
+          the acceleration is something you see, not something you read. */}
+      <DebtPayoffMoment eyebrow={t('home.debtEyebrow')} heading={t('home.debtHeading')} desc={t('home.debtDesc')} sample={sample} />
+      </div>
 
       {/* How It Works -- new section; the product's whole value prop in three steps */}
       <section id="how-it-works" className="relative z-10 max-w-7xl mx-auto px-6 py-24 md:py-32">
@@ -286,12 +328,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* DEBT -- "Pay debt strategically." Rebuilt Aug 2026: the 7-months
-          headline now sits above two literal timeline tracks (current path
-          vs optimized plan) instead of a strategy-vs-strategy date pair, so
-          the acceleration is something you see, not something you read. */}
-      <DebtPayoffMoment eyebrow={t('home.debtEyebrow')} heading={t('home.debtHeading')} desc={t('home.debtDesc')} sample={sample} />
-
       {/* WHY -- Paycheck Planner vs. a traditional budgeting app, as two
           literal flows rather than marketing cards. */}
       <Differentiation
@@ -302,34 +338,31 @@ export default function HomePage() {
         plannerLabel={t('home.diffPlannerLabel')}
       />
 
-      {/* Outcomes -- Aug 23 2026 feedback round 3: the 6-item feature
-          checklist read as a generic "every budgeting app has this" list.
-          Replaced with the 3 product OUTCOMES (not feature names) that
-          actually differentiate the product, given deliberately more
-          breathing room each so they read as statements, not checklist
-          items. Section is intentionally smaller/quieter than the major
-          showcases above it -- this is supporting evidence, not a new
-          "wow" moment competing with them. The old 6-feature copy stays in
-          en.json (feature1-6) but is no longer rendered here. */}
+      {/* Jan 1 2027: trust, answered on the homepage instead of only in the
+          Privacy Policy -- read-only connections, connecting is optional,
+          data never sold -- with a link to the plain-language /security page. */}
       <section className="relative z-10 max-w-5xl mx-auto px-6 py-16 md:py-20">
-        <div className="text-center max-w-xl mx-auto mb-12">
-          <h2 className="text-[26px] md:text-[32px] font-extrabold leading-tight mb-3">{t('home.outcomesHeading')}</h2>
-          <p className="text-gray-500 text-base">{t('home.outcomesSubheading')}</p>
+        <div className="text-center max-w-xl mx-auto mb-10">
+          <div className="text-sm font-bold uppercase tracking-wider text-green-500 mb-3">{t('home.trustEyebrow')}</div>
+          <h2 className="text-[26px] md:text-[32px] font-extrabold leading-tight">{t('home.trustHeading')}</h2>
         </div>
-        <div className="grid sm:grid-cols-3 gap-10 sm:gap-8">
+        <div className="grid sm:grid-cols-3 gap-6">
           {[
-            { title: t('home.outcome1Title'), desc: t('home.outcome1Desc'), icon: Wallet },
-            { title: t('home.outcome2Title'), desc: t('home.outcome2Desc'), icon: ShieldCheck },
-            { title: t('home.outcome3Title'), desc: t('home.outcome3Desc'), icon: TrendingDown },
-          ].map((o, i) => (
-            <div key={i} className="text-center sm:text-left">
-              <div className="w-11 h-11 rounded-xl bg-green-500/10 border border-green-500/20 flex items-center justify-center mb-4 mx-auto sm:mx-0">
-                <o.icon className="text-green-400" size={20} />
-              </div>
-              <div className="text-xs font-bold uppercase tracking-wider text-green-500 mb-2">{o.title}</div>
-              <p className="text-gray-300 text-lg leading-snug">{o.desc}</p>
+            { title: t('home.trust1Title'), desc: t('home.trust1Desc') },
+            { title: t('home.trust2Title'), desc: t('home.trust2Desc') },
+            { title: t('home.trust3Title'), desc: t('home.trust3Desc') },
+          ].map((c) => (
+            <div key={c.title} className="rounded-2xl border border-gray-800 bg-white/[0.02] p-6">
+              <ShieldCheck className="text-green-400 mb-3" size={20} aria-hidden="true" />
+              <h3 className="text-lg font-bold mb-2">{c.title}</h3>
+              <p className="text-gray-400 text-base leading-relaxed">{c.desc}</p>
             </div>
           ))}
+        </div>
+        <div className="text-center mt-8">
+          <Link href="/security" onClick={() => trackCta('security_home')} className="text-green-400 hover:text-green-300 font-semibold">
+            {t('home.trustLink')} &rarr;
+          </Link>
         </div>
       </section>
 
@@ -457,6 +490,11 @@ export default function HomePage() {
           >
             {t('home.ctaStartFree')}
           </Link>
+          <p className="mt-6 text-gray-400">
+            <Link href="/money-score" onClick={() => trackCta('money_score_bottom')} className="text-green-400 hover:text-green-300 font-semibold">
+              {t('home.moneyScoreCta')}
+            </Link>
+          </p>
         </div>
       </section>
     </main>

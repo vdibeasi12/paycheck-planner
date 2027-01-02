@@ -288,7 +288,7 @@ export default function PricingPage() {
 
   return (
     <main
-      className="min-h-screen text-slate-100"
+      className="pricing-canvas min-h-screen text-slate-100"
       style={{
         background:
           "radial-gradient(1200px 600px at 50% -10%, #16243f 0%, #0a1228 55%, #070d1c 100%)",
@@ -374,6 +374,30 @@ export default function PricingPage() {
               storePrice={storePriceFor(tier)}
             />
           ))}
+        </section>
+
+        {/* Jan 1 2027: the trust questions people ask right at the price --
+            can it touch my money, can I leave -- answered next to the
+            cards, with a link to the plain-language security page. */}
+        <section
+          aria-label="Before you choose"
+          className="mx-auto mt-8 grid max-w-4xl gap-3 text-sm text-slate-300 sm:grid-cols-3"
+        >
+          <p className="rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3">
+            <span className="font-semibold text-white">Read-only bank connections.</span> Autopilot can see balances
+            and debt details. It can never move money.
+          </p>
+          <p className="rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3">
+            <span className="font-semibold text-white">Cancel anytime.</span> Your plan keeps its paid features until
+            the end of the period you paid for.
+          </p>
+          <p className="rounded-xl border border-slate-800 bg-slate-900/50 px-4 py-3">
+            <span className="font-semibold text-white">Your data stays yours.</span> Never sold, and you can delete
+            it yourself at any time.{" "}
+            <Link href="/security" className="text-emerald-300 hover:text-emerald-200">
+              How we protect it
+            </Link>
+          </p>
         </section>
 
         {/* Subscription terms (App Store Guideline 3.1.2). The auto-renew
@@ -707,6 +731,11 @@ function TierCard({
 
       <h3 className="text-lg font-semibold">{tier.name}</h3>
       <p className="mt-1 min-h-[40px] text-sm text-slate-400">{tier.tagline}</p>
+      {tier.bestFor && (
+        <p className="mt-2 min-h-[40px] text-xs text-slate-300">
+          <span className="font-semibold text-emerald-300">Best if</span> {tier.bestFor}
+        </p>
+      )}
 
       <div className="mt-5">
         <div className="flex items-end gap-1">
@@ -719,13 +748,13 @@ function TierCard({
             <span className="pb-1 text-sm text-slate-400">{annual ? "/yr" : "/mo"}</span>
           )}
         </div>
-        <p className="mt-1 h-5 text-xs text-slate-500">
+        <p className="mt-1 min-h-[20px] text-xs text-slate-500">
           {isFree
             ? "Free forever"
             : annual
             ? storePrice
               ? `${storePrice} billed yearly, auto-renews`
-              : `$${tier.priceAnnual} billed yearly \u00B7 2 months free`
+              : `About $${(Math.floor((tier.priceAnnual / 12) * 100) / 100).toFixed(2)}/mo \u00B7 billed yearly \u00B7 2 months free`
             : storePrice
             ? "Billed monthly, auto-renews"
             : "Billed monthly"}
