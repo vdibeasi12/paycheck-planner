@@ -16,6 +16,7 @@ import PaycheckAllocation from './components/home/PaycheckAllocation'
 import DebtPayoffMoment from './components/home/DebtPayoffMoment'
 import Differentiation from './components/home/Differentiation'
 import SafeToSpendShowcase from './components/home/SafeToSpendShowcase'
+import WalkthroughVideo from './components/home/WalkthroughVideo'
 import { buildHomeSample, formatUsd, HOME_SAMPLE_SERVER_DATE } from '@/lib/homeSample'
 
 // SSR can't tell native from web, so it always renders this page's real
@@ -226,6 +227,9 @@ export default function HomePage() {
           <HeroAppMock sample={sample} />
         </div>
       </section>
+
+      {/* Jan 2 2027: walkthrough video, its own section right under the hero. */}
+      <WalkthroughVideo eyebrow={t('home.videoEyebrow')} heading={t('home.videoHeading')} desc={t('home.videoDesc')} />
 
       {/* Social proof / milestone -- real live member count, not a fabricated number */}
       <MemberMilestone />
