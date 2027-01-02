@@ -326,13 +326,24 @@ export default function CashBalanceEditor({ startingCash, accounts }: Props) {
   const savings = accounts.filter((a) => a.kind === "savings")
   const savingsTotal = savings.reduce((sum, a) => sum + a.projectedBalance, 0)
   const projectedCheckingTotal = checking.reduce((sum, a) => sum + a.projectedBalance, 0)
+  // Jan 2 2027 (audit Phase 1): with ONE checking account, every unlinked
+  // paycheck, bill and debt can only move through that account, so its row
+  // shows the same auto-adjusted figure as the Checking total -- instead of
+  // the typed-in figure next to a different total plus a caveat explaining
+  // the gap (the test account showed $3,510 and $2,950 on one screen). The
+  // figure is startingCash.amount, the one Safe to Spend already uses; no
+  // number is computed here. Two or more accounts keep the per-account rows
+  // and the caveat, where attributing unlinked items really is impossible.
+  const singleChecking = checking.length === 1
+  const checkingRows = singleChecking ? [{ ...checking[0], projectedBalance: startingCash.amount }] : checking
   // The pooled Checking total below is startingCash.amount -- the same
   // tested figure Safe to Spend uses -- not just the sum of per-account
   // rows, because those only reflect bills/debts/income actually LINKED to
   // one specific account (see CashBalanceEditor's doc comment above); an
   // unlinked item still counts toward startingCash.amount but not toward
   // any single row. When the two disagree, something is still unlinked.
-  const hasUnlinkedChecking = checking.length > 0 && !roughlyEqual(projectedCheckingTotal, startingCash.amount)
+  const hasUnlinkedChecking =
+    !singleChecking && checking.length > 0 && !roughlyEqual(projectedCheckingTotal, startingCash.amount)
 
   // All three writes below discarded their result. This is easy to miss
   // because it does not look like missing error handling: `await supabase
@@ -395,11 +406,9 @@ export default function CashBalanceEditor({ startingCash, accounts }: Props) {
       <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3.5 text-sm text-amber-200">
         <ShieldAlert size={18} className="mt-0.5 shrink-0 text-amber-400" />
         <p>
-          <span className="font-semibold">Not linked to your bank.</span> These balances are numbers you enter
-          yourself -- nothing here reads or moves money in a real account. Each account auto-adjusts on its own
-          (bills/debts subtract, paychecks add) once you've told it in Bills &amp; Debts / Income which account they
-          actually move through -- anything not yet linked keeps counting toward the combined total below without
-          moving any one account's own number.
+          <span className="font-semibold">Not linked to your bank.</span> You enter these balances yourself, and
+          nothing here reads or moves real money. Between updates, checking moves forward on its own: paychecks
+          add, bills and debt payments subtract.
         </p>
       </div>
 
@@ -422,7 +431,7 @@ export default function CashBalanceEditor({ startingCash, accounts }: Props) {
         </div>
 
         <div className="mt-3 space-y-2">
-          {checking.map((a) => (
+          {checkingRows.map((a) => (
             <AccountRow key={a.id} account={a} formatMoney={formatMoney} onSave={saveAccount} onDelete={deleteAccount} />
           ))}
           <AddAccountRow kind="checking" onAdd={(name, amount, asOf) => addAccount("checking", name, amount, asOf)} />
@@ -430,7 +439,7 @@ export default function CashBalanceEditor({ startingCash, accounts }: Props) {
 
         {checking.length === 0 && (
           <p className="mt-2 text-sm text-gray-500">
-            Add a checking account so Safe to Spend/Survival Mode/Paycheck Shield start from real money instead of a
+            Add a checking account so Safe to Spend and Paycheck Shield start from real money instead of a
             projection.
           </p>
         )}

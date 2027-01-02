@@ -17,10 +17,16 @@ import { computeDebtPayoffAffordability } from "@/lib/debtPayoffSafety"
 import {
   classifyItemsAroundCycle,
   excludeTransferCoveredDebts,
+  projectPaycheckCycles,
   toISODate,
 } from "@/lib/paycheckCycles"
-import { resolveStartingCash, savingsAccountIdsOf, type CashAccountRow } from "@/lib/cashBalance"
+import { resolveStartingCash, savingsAccountIdsOf, projectAllAccountBalances, type CashAccountRow } from "@/lib/cashBalance"
 import { computeAccountSplitSafeToSpend } from "@/lib/accountSafeToSpend"
+import { nearestWeakCycle, buildUpcomingForecast } from "@/lib/planResilience"
+import { findUncountedItems } from "@/lib/uncountedItems"
+import UncountedItemsNotice from "@/app/components/UncountedItemsNotice"
+import CashBalanceEditor from "@/app/components/CashBalanceEditor"
+import PlanRiskBanner from "@/app/components/PlanRiskBanner"
 
 // app/safe-to-spend/page.tsx
 // Sep 9 2026, Vince: "create a new section for safe to spend so it's not
@@ -123,6 +129,27 @@ export default async function SafeToSpendPage() {
     .filter((d) => d.covered_by_transfer && !spendableDebtIds.has(d.id))
     .map((d) => ({ name: d.name, amount: Number(d.minimum_payment) || 0 }))
 
+  // Jan 2 2027 (audit Phase 1): anything the number left out for having no
+  // due day, named next to the number -- same rows the engine skips.
+  const uncounted = findUncountedItems({ bills, debts: spendableDebts })
+
+  // Jan 2 2027 (audit Phase 1): Survival Mode is folded into this page. Its
+  // risk banner, its "then what" lookahead and its balance editor come with
+  // it, computed exactly as app/survival-mode/page.tsx computed them (same
+  // cycles, same starting cash), so nothing it showed is lost.
+  const cycles = projectPaycheckCycles({ income, bills, debts, goals, startingCash: startingCash.amount })
+  const risk = nearestWeakCycle(cycles)
+  const lookahead = buildUpcomingForecast(
+    cycles.slice(1, 4),
+    bills,
+    spendableDebts.map((d) => ({ ...d, amount: d.minimum_payment }))
+  )
+  const projectedBalances = projectAllAccountBalances(cashRows, { income, bills, debts, todayISO })
+  const accountsWithProjection = cashRows.map((a) => ({
+    ...a,
+    projectedBalance: projectedBalances.get(a.id) ?? Number(a.balance),
+  }))
+
   let classifiedBills: ReturnType<typeof classifyItemsAroundCycle<typeof bills[number]>> = []
   let classifiedDebts: ReturnType<typeof classifyItemsAroundCycle<typeof debts[number]>> = []
   if (safeToSpendResult.windowEndDate) {
@@ -218,7 +245,7 @@ export default async function SafeToSpendPage() {
       ))}
     </div>
   ) : (
-    <SimpleSafeToSpendCard result={safeToSpendResult} affordability={affordability} />
+    <SimpleSafeToSpendCard result={safeToSpendResult} affordability={affordability} uncounted={uncounted} />
   )
 
   const detailedView = split.isSplit ? (
@@ -261,6 +288,9 @@ export default async function SafeToSpendPage() {
         classifiedBills={classifiedBills}
         classifiedDebts={classifiedDebts}
         coveredDebts={coveredDebts}
+        risk={risk}
+        lookahead={lookahead}
+        uncounted={uncounted}
       />
       <div className="space-y-6">
         <MonthlySafeToSpendCard result={monthlyResult} />
@@ -277,7 +307,25 @@ export default async function SafeToSpendPage() {
         <h1 className="text-2xl font-bold text-primary">Safe to Spend</h1>
       </div>
 
+      {split.isSplit && <UncountedItemsNotice items={uncounted} className="mb-4" />}
+      {split.isSplit && risk && (
+        <div className="mb-4">
+          <PlanRiskBanner risk={risk} />
+        </div>
+      )}
+
       <SafeToSpendModeSwitch simple={simpleView} detailed={detailedView} />
+
+      {/* Jan 2 2027 (audit Phase 1): the balance editor that used to live
+          only on Survival Mode. /survival-mode now redirects here (to this
+          anchor), and "Add your real balance" links point here too. */}
+      <section id="balances" className="mt-10 scroll-mt-24">
+        <h2 className="mb-1 text-lg font-semibold text-primary">Your balances</h2>
+        <p className="mb-4 text-sm text-muted">
+          Safe to Spend starts from your checking balance. Update it whenever you check your bank.
+        </p>
+        <CashBalanceEditor startingCash={startingCash} accounts={accountsWithProjection} />
+      </section>
     </div>
   )
 }

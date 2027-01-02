@@ -23,6 +23,8 @@ import { Wallet, CreditCard } from "lucide-react"
 import { useFormatCurrency } from "@/lib/i18n/formatCurrency"
 import type { SafeToSpendResult } from "@/lib/safeToSpend"
 import type { DebtPayoffAffordability } from "@/lib/debtPayoffSafety"
+import type { UncountedItem } from "@/lib/uncountedItems"
+import UncountedItemsNotice from "./UncountedItemsNotice"
 
 function longDate(iso: string): string {
   return new Date(iso + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" })
@@ -32,10 +34,14 @@ export default function SimpleSafeToSpendCard({
   accountName,
   result,
   affordability,
+  uncounted = [],
 }: {
   accountName?: string
   result: SafeToSpendResult
   affordability?: DebtPayoffAffordability
+  // Jan 2 2027: bills/debts left out for having no due day -- see
+  // lib/uncountedItems.ts and PaycheckSnapshotCard.
+  uncounted?: UncountedItem[]
 }) {
   const formatMoney = useFormatCurrency()
 
@@ -75,7 +81,7 @@ export default function SimpleSafeToSpendCard({
       {/* One sentence. The detailed view is where the reasoning lives. */}
       {positive ? (
         <p className="mt-2 text-base text-secondary">
-          Spend up to this and every bill and payment still clears on time
+          Spend up to this and every {uncounted.length > 0 ? "dated " : ""}bill and payment still clears on time
           {result.lowestDate ? <> -- your tightest day is {longDate(result.lowestDate)}</> : null}.
         </p>
       ) : (
@@ -87,6 +93,7 @@ export default function SimpleSafeToSpendCard({
         </p>
       )}
 
+      <UncountedItemsNotice items={uncounted} className="mt-4" />
       {/* Vince named paying down a card as the other thing people come here
           for, so it's the one extra number Simple earns. Hidden when there
           isn't any, rather than shown as a zero or a negative, which reads as

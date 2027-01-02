@@ -1,35 +1,25 @@
 "use client"
 
-import { Fragment, useEffect, useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
   Menu,
   X,
   LayoutDashboard,
-  PiggyBank,
-  CalendarClock,
-  Calendar,
-  Receipt,
-  Wallet,
-  Target,
-  Trophy,
-  BarChart3,
-  PieChart,
-  Gauge,
   GraduationCap,
   BookOpen,
-  MessageSquare,
   MessageSquarePlus,
   Sparkles,
   ShieldCheck,
   ShieldAlert,
   Shield,
-  Wand2,
-  GitCompare,
   Settings,
   LogOut,
-  LifeBuoy,
+  TrendingDown,
+  LineChart,
+  User,
+  ChevronDown,
 } from "lucide-react"
 import Logo from "./Logo"
 import GettingStartedModal from "./GettingStartedModal"
@@ -41,46 +31,100 @@ import { useLocale } from "@/lib/i18n/LocaleProvider"
 import { supabase } from "@/lib/supabase/client"
 import { hardSignOut } from "@/lib/signOut"
 
-// Grouped + ordered by how often a typical user actually opens each page --
-// Money first (checked every visit or close to it), then Grow (progress /
-// gamification, checked periodically), Reports (deeper breakdowns, occasional
-// check-ins), Learn (educational content, visited occasionally), then two
-// ungrouped utility links that don't fit a content category. `group` is only
-// set on the first item of each cluster -- renderLinks() below reads it to
-// print a small section header there.
-const LINKS = [
-  { href: "/dashboard", labelKey: "nav.dashboard", Icon: LayoutDashboard, tone: "emerald", group: "money" },
-  // Sep 9 2026, Vince: "create a new section for safe to spend so it's not
-  // buried in several different places" -- the one canonical home for both
-  // the paycheck-cycle number (Dashboard/Survival Mode) and the new monthly
-  // Committed Money / Financially Free Money view. Placed right under
-  // Dashboard since it's the flagship number people check most often.
-  { href: "/safe-to-spend", labelKey: "nav.safeToSpend", Icon: PiggyBank, tone: "sky" },
-  { href: "/survival-mode", labelKey: "nav.survivalMode", Icon: LifeBuoy, tone: "rose" },
-  { href: "/bills-debts", labelKey: "nav.billsDebts", Icon: Receipt, tone: "violet" },
-  { href: "/calendar", labelKey: "nav.calendar", Icon: Calendar, tone: "amber" },
-  { href: "/income", labelKey: "nav.income", Icon: Wallet, tone: "green" },
-  { href: "/amortization", labelKey: "nav.payoffPlan", Icon: CalendarClock, tone: "indigo" },
+// Jan 2 2027 (product audit, Phase 1; Vince approved): five destinations
+// instead of 18 equal links in four theme groups (Money / Grow / Reports /
+// Learn). Each destination is named for the question it answers, opens its
+// own main page, and lists its sub-pages under it -- expanded only for the
+// destination you are in, so the sidebar reads as five choices. Every page
+// that was in the old list is still here, at the same URL:
+//   Home      Dashboard, Safe to Spend, Calendar
+//   Paychecks Paycheck Shield, Income, Bills & Debts, Plan Autopilot, Plan Drift
+//   Debt      Debt overview, Payoff Plan, Debt Analytics
+//   Progress  Progress overview, Goals, Money Score, Insights, Achievements
+//   Profile   Account (also in the top bar)
+// Financial Hub and University sit in the footer of the sidebar; the AI
+// Money Assistant is the floating button on every page and a Home quick
+// action. Survival Mode folded into Safe to Spend (its URL redirects).
+// Bills & Debts appears under Paychecks only; the Debt page links to it.
+type NavItem = { href: string; labelKey: string }
+type NavSection = {
+  key: string
+  labelKey: string
+  href: string
+  Icon: typeof LayoutDashboard
+  tone: string
+  items: NavItem[]
+  // Extra paths that count as "in" this destination without a sub-link.
+  alsoActive?: string[]
+}
 
-  { href: "/paycheck-shield", labelKey: "nav.paycheckShield", Icon: Shield, tone: "blue", group: "grow" },
-  { href: "/paycheck-autopilot", labelKey: "nav.paycheckAutopilot", Icon: Wand2, tone: "fuchsia" },
-  { href: "/plan-drift", labelKey: "nav.planDrift", Icon: GitCompare, tone: "orange" },
-  { href: "/goals", labelKey: "nav.goals", Icon: Target, tone: "pink" },
-  { href: "/achievements", labelKey: "nav.achievements", Icon: Trophy, tone: "yellow" },
-  { href: "/money-score", labelKey: "nav.moneyScore", Icon: Gauge, tone: "teal" },
+const SECTIONS: NavSection[] = [
+  {
+    key: "home",
+    labelKey: "nav.home",
+    href: "/dashboard",
+    Icon: LayoutDashboard,
+    tone: "emerald",
+    items: [
+      { href: "/dashboard", labelKey: "nav.overview" },
+      { href: "/safe-to-spend", labelKey: "nav.safeToSpend" },
+      { href: "/calendar", labelKey: "nav.calendar" },
+    ],
+  },
+  {
+    key: "paychecks",
+    labelKey: "nav.paychecks",
+    href: "/paycheck-shield",
+    Icon: Shield,
+    tone: "blue",
+    items: [
+      { href: "/paycheck-shield", labelKey: "nav.paycheckShield" },
+      { href: "/income", labelKey: "nav.income" },
+      { href: "/bills-debts", labelKey: "nav.billsDebts" },
+      { href: "/paycheck-autopilot", labelKey: "nav.paycheckAutopilot" },
+      { href: "/plan-drift", labelKey: "nav.planDrift" },
+    ],
+  },
+  {
+    key: "debt",
+    labelKey: "nav.debt",
+    href: "/debt",
+    Icon: TrendingDown,
+    tone: "indigo",
+    items: [
+      { href: "/debt", labelKey: "nav.overview" },
+      { href: "/amortization", labelKey: "nav.payoffPlan" },
+      { href: "/analytics", labelKey: "nav.analytics" },
+    ],
+  },
+  {
+    key: "progress",
+    labelKey: "nav.progress",
+    href: "/progress",
+    Icon: LineChart,
+    tone: "teal",
+    items: [
+      { href: "/progress", labelKey: "nav.overview" },
+      { href: "/goals", labelKey: "nav.goals" },
+      { href: "/money-score", labelKey: "nav.moneyScore" },
+      { href: "/insights", labelKey: "nav.insights" },
+      { href: "/achievements", labelKey: "nav.achievements" },
+    ],
+  },
+  {
+    key: "profile",
+    labelKey: "nav.profile",
+    href: "/account",
+    Icon: User,
+    tone: "slate",
+    items: [],
+    alsoActive: ["/mfa"],
+  },
+]
 
-  // Report was collapsed into a "Download PDF summary" action on the Payoff
-  // Plan page (/amortization) -- no separate Report link/page anymore.
-  { href: "/insights", labelKey: "nav.insights", Icon: BarChart3, tone: "sky", group: "reports" },
-  { href: "/analytics", labelKey: "nav.analytics", Icon: PieChart, tone: "violet" },
-
-  // Calculators and the 30-Day Challenge are deliberately not linked here --
-  // Financial Hub already surfaces both as cards, and duplicating them in
-  // the sidebar just adds clutter. Reach them via Financial Hub instead.
-  { href: "/blog", labelKey: "nav.financialHub", Icon: BookOpen, tone: "orange", group: "learn" },
+const LEARN_LINKS = [
+  { href: "/blog", labelKey: "nav.financialHub", Icon: BookOpen, tone: "orange" },
   { href: "/university", labelKey: "nav.university", Icon: GraduationCap, tone: "indigo" },
-
-  { href: "/ai-chat", labelKey: "nav.aiChat", Icon: MessageSquare, tone: "fuchsia" },
 ]
 
 // Nov 29 2026 (Vince: "give it color that will attract more people and make
@@ -119,12 +163,6 @@ function NavChip({ tone, active, children }: { tone: string; active?: boolean; c
   )
 }
 
-const GROUP_LABEL_KEYS: Record<string, string> = {
-  money: "nav.groupMoney",
-  grow: "nav.groupGrow",
-  reports: "nav.groupReports",
-  learn: "nav.groupLearn",
-}
 
 export default function Sidebar() {
   const pathname = usePathname()
@@ -238,6 +276,10 @@ export default function Sidebar() {
 
   const p = pathname || ""
   const isActive = (href: string) => p === href || p.startsWith(href + "/")
+  const sectionActive = (section: NavSection) =>
+    section.items.some((it) => isActive(it.href)) ||
+    isActive(section.href) ||
+    (section.alsoActive ?? []).some((h) => isActive(h))
 
   // See lib/signOut.ts / app/auth/signout/route.ts (Aug 18 2026 fix) for why
   // this goes through a server-side route instead of calling
@@ -277,32 +319,82 @@ export default function Sidebar() {
         {t("nav.gettingStarted")}
       </button>
 
-      {LINKS.map(({ href, labelKey, Icon, tone, group }) => {
-        const active = isActive(href)
+      {SECTIONS.map((section) => {
+        const inSection = sectionActive(section)
+        const { Icon } = section
         return (
-          <Fragment key={href}>
-            {group && (
-              <div className="mt-3 mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-muted first:mt-0">
-                {t(GROUP_LABEL_KEYS[group])}
-              </div>
-            )}
+          <div key={section.key} className="mt-1">
             <Link
-              href={href}
+              href={section.href}
               onClick={onNavigate}
-              data-tour={"nav-" + href.replace(/\//g, "")}
-              aria-current={active ? "page" : undefined}
+              data-tour={"nav-section-" + section.key}
+              aria-current={inSection && section.items.length === 0 ? "page" : undefined}
               className={`flex items-center gap-3 rounded-lg px-2 py-1.5 text-[15px] transition ${
-                active
+                inSection
                   ? "bg-brand-light text-brand font-[600]"
                   : "font-medium text-emphasis hover:bg-white/5 hover:text-primary"
               }`}
             >
-              <NavChip tone={tone} active={active}>
+              <NavChip tone={section.tone} active={inSection}>
                 <Icon size={17} />
               </NavChip>
-              {t(labelKey)}
+              <span className="flex-1">{t(section.labelKey)}</span>
+              {section.items.length > 0 && (
+                <ChevronDown
+                  size={15}
+                  className={`shrink-0 text-muted transition ${inSection ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
+              )}
             </Link>
-          </Fragment>
+            {inSection && section.items.length > 0 && (
+              <div className="mb-1 ml-[1.35rem] mt-0.5 flex flex-col border-l border-default pl-3">
+                {section.items.map((it) => {
+                  // The overview sub-link is active only on its own page;
+                  // the others match their sub-paths too.
+                  const active = it.href === section.href ? p === it.href : isActive(it.href)
+                  return (
+                    <Link
+                      key={it.href}
+                      href={it.href}
+                      onClick={onNavigate}
+                      data-tour={"nav-" + it.href.replace(/\//g, "")}
+                      aria-current={active ? "page" : undefined}
+                      className={`rounded-md px-2 py-1.5 text-sm transition ${
+                        active ? "font-[600] text-brand" : "text-secondary hover:bg-white/5 hover:text-primary"
+                      }`}
+                    >
+                      {t(it.labelKey)}
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )
+      })}
+
+      <div className="mb-1 mt-4 px-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
+        {t("nav.groupLearn")}
+      </div>
+      {LEARN_LINKS.map(({ href, labelKey, Icon, tone }) => {
+        const active = isActive(href)
+        return (
+          <Link
+            key={href}
+            href={href}
+            onClick={onNavigate}
+            data-tour={"nav-" + href.replace(/\//g, "")}
+            aria-current={active ? "page" : undefined}
+            className={`flex items-center gap-3 rounded-lg px-2 py-1 text-sm transition ${
+              active ? "text-brand font-[600]" : "font-medium text-secondary hover:bg-white/5 hover:text-primary"
+            }`}
+          >
+            <NavChip tone={tone} active={active}>
+              <Icon size={15} />
+            </NavChip>
+            {t(labelKey)}
+          </Link>
         )
       })}
 
@@ -474,11 +566,41 @@ export default function Sidebar() {
         </div>
       )}
 
+      {/* Jan 2 2027 (audit Phase 1): mobile bottom tab bar -- the five
+          destinations one tap away, instead of all 18 links behind the menu
+          button. The menu button stays in the top bar for the sub-pages and
+          the Learn links. app/layout.tsx pads the content column so nothing
+          sits under this bar, and it clears the iPhone home indicator. */}
+      <nav
+        aria-label="Main"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-default bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
+        <div className="grid grid-cols-5">
+          {SECTIONS.map((section) => {
+            const active = sectionActive(section)
+            const { Icon } = section
+            return (
+              <Link
+                key={section.key}
+                href={section.href}
+                aria-current={active ? "page" : undefined}
+                className={`flex flex-col items-center gap-0.5 px-1 pb-2 pt-2.5 text-[11px] font-semibold transition ${
+                  active ? "text-brand" : "text-muted hover:text-primary"
+                }`}
+              >
+                <Icon size={21} aria-hidden="true" />
+                {t(section.labelKey)}
+              </Link>
+            )
+          })}
+        </div>
+      </nav>
+
       {/* Login-time MFA reminder -- dismissible nudge, never blocks navigation.
           Suppressed while the Getting Started checklist is open since that
           already surfaces the same "Secure your account" step. */}
       {mfaReminder && !gsOpen && (
-        <div className="fixed bottom-4 right-4 z-50 max-w-xs rounded-xl border border-amber-500/30 bg-surface p-4 shadow-2xl">
+        <div className="fixed bottom-[calc(env(safe-area-inset-bottom)+5rem)] right-4 z-50 max-w-xs md:bottom-4 rounded-xl border border-amber-500/30 bg-surface p-4 shadow-2xl">
           <div className="flex items-start gap-3">
             <ShieldAlert size={18} className="mt-0.5 shrink-0 text-amber-400" />
             <div className="min-w-0 flex-1">

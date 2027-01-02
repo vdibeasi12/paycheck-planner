@@ -28,6 +28,8 @@ import Link from "next/link"
 import { ArrowRight, Receipt, CreditCard, ArrowLeftRight, Wallet, TrendingUp } from "lucide-react"
 import { useFormatCurrency } from "@/lib/i18n/formatCurrency"
 import type { PaycheckSnapshot } from "@/lib/paycheckSnapshot"
+import type { UncountedItem } from "@/lib/uncountedItems"
+import UncountedItemsNotice from "./UncountedItemsNotice"
 
 function longDate(iso: string): string {
   return new Date(iso + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" })
@@ -61,10 +63,16 @@ export default function PaycheckSnapshotCard({
   snapshot,
   percentPaid,
   totalDebt,
+  uncounted = [],
 }: {
   snapshot: PaycheckSnapshot
   percentPaid: number
   totalDebt: number
+  // Jan 2 2027: bills/debts the number left out for having no due day
+  // (lib/uncountedItems.ts). When there are any, "everything still clears"
+  // would be untrue, so the sentence narrows to "everything on your plan"
+  // and the notice below names what is missing.
+  uncounted?: UncountedItem[]
 }) {
   const formatMoney = useFormatCurrency()
   const safe = snapshot.safeToSpend
@@ -161,7 +169,7 @@ export default function PaycheckSnapshotCard({
         </p>
         {positive ? (
           <p className="mt-1.5 text-sm text-emerald-50">
-            Spend up to this and everything still clears
+            Spend up to this and everything {uncounted.length > 0 ? "on your plan " : ""}still clears
             {snapshot.lowestDate ? <> -- your tightest day is {longDate(snapshot.lowestDate)}</> : null}.
           </p>
         ) : (
@@ -173,6 +181,11 @@ export default function PaycheckSnapshotCard({
         )}
       </div>
 
+      {uncounted.length > 0 && (
+        <div className="border-t border-subtle/60 px-5 py-4 sm:px-6">
+          <UncountedItemsNotice items={uncounted} />
+        </div>
+      )}
       {/* How you are doing. The one number here that is not about this pay
           cycle -- it is the reason for the other three, and it is what the
           mockup closed on. Hidden entirely when there is no debt, where a

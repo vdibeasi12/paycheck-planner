@@ -3,11 +3,6 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 
-import SummaryCards from "@/app/components/SummaryCards"
-import DebtList from "@/app/components/DebtList"
-import DebtStrategyRace from "@/app/components/DebtStrategyRace"
-import PaywallOverlay from "@/app/components/PaywallOverlay"
-import InfoHint from "@/app/components/InfoHint"
 import PaycheckCountdown from "@/app/components/PaycheckCountdown"
 import WhatIfSpend from "@/app/components/WhatIfSpend"
 import PaycheckSurplusPrompt from "@/app/components/PaycheckSurplusPrompt"
@@ -25,12 +20,7 @@ import { resolveStartingCash, savingsAccountIdsOf, type CashAccountRow } from "@
 import { computeAccountSplitSafeToSpend } from "@/lib/accountSafeToSpend"
 import { computeCapacityForCycles, generatePaycheckTalk } from "@/lib/paycheckCapacity"
 import PaycheckTalkCard from "@/app/components/PaycheckTalkCard"
-import AchievementsStrip from "@/app/components/AchievementsStrip"
-import ReferralCard from "@/app/components/ReferralCard"
 import PaywallCard from "@/app/components/PaywallCard"
-import { canUseCharts as planCanUseCharts, canUseSnowball as planCanUseSnowball, canUseAI as planCanUseAI } from "@/lib/permissions"
-import DashboardCharts from "@/app/components/DashboardCharts"
-import AIInsightPanel from "@/app/components/AIInsightPanel"
 import WhatsNewBanner from "@/app/components/WhatsNewBanner"
 import { maybeSendWelcomeEmail } from "@/lib/sendWelcomeEmail"
 import { monthlyFactor } from "@/lib/monthlyFactor"
@@ -40,8 +30,11 @@ import { bumpActivityStreak } from "@/lib/activityStreak"
 import DataLoadError from "@/app/components/DataLoadError"
 import { newLoadTracker, rowsOrFail, didAnyLoadFail } from "@/lib/dataLoad"
 import PaycheckSnapshotCard from "@/app/components/PaycheckSnapshotCard"
+import PlanRiskBanner from "@/app/components/PlanRiskBanner"
+import UncountedItemsNotice from "@/app/components/UncountedItemsNotice"
+import HomeQuickActions from "@/app/components/HomeQuickActions"
+import { findUncountedItems } from "@/lib/uncountedItems"
 import { buildPaycheckSnapshot } from "@/lib/paycheckSnapshot"
-import { computeNetWorth } from "@/lib/netWorth"
 import { TIERS } from "@/lib/plans"
 
 export default async function DashboardPage() {
@@ -78,7 +71,7 @@ export default async function DashboardPage() {
   // an empty account. None depends on another, so they now go out together
   // and the page waits for the slowest one instead of the sum of all seven.
   // Each result is still checked exactly as before (rowsOrFail below).
-  const [profileRes, debtsRes, incomeRes, billsRes, goalsRes, cashRowsResult, assetsRes] = await Promise.all([
+  const [profileRes, debtsRes, incomeRes, billsRes, goalsRes, cashRowsResult] = await Promise.all([
     supabase
       .from("profiles")
       .select("plan, onboarded, welcome_email_sent, is_admin")
@@ -101,7 +94,6 @@ export default async function DashboardPage() {
       .from("cash_accounts")
       .select("id, kind, name, balance, balance_as_of")
       .eq("user_id", user.id),
-    supabase.from("assets").select("value").eq("user_id", user.id),
   ])
   const { data: profile } = profileRes
 
@@ -121,7 +113,6 @@ export default async function DashboardPage() {
   const load = newLoadTracker()
   const debts = rowsOrFail(load, "debts", debtsRes)
   const totalDebt = debts.reduce((sum, d) => sum + (Number(d.balance) || 0), 0)
-  const monthlyPayments = debts.reduce((sum, d) => sum + (Number(d.minimum_payment) || 0), 0)
 
   // QA fix (Aug 18 2026): "Debt Progress" below was hardcoded to 0 -- it
   // never actually computed anything. original_balance is set once when a
@@ -208,16 +199,7 @@ export default async function DashboardPage() {
   }
   const checkingRows = cashRows.filter((r) => r.kind === "checking")
 
-  // Net worth (Nov 29 2026): was netWorth={-totalDebt}, which ignored every
-  // dollar the user owns and showed "-$0.00" on a new account. Same rule as
-  // the PDF summary -- see lib/netWorth.ts. Bank-synced balances are a
-  // best-effort extra: a failed read just means they are not counted.
-  const { data: syncedAssetRows } = assetsRes
-  const netWorth = computeNetWorth({
-    cashBalances: cashRows.map((r) => r.balance),
-    syncedAssetValues: (Array.isArray(syncedAssetRows) ? syncedAssetRows : []).map((a) => a.value),
-    totalDebt,
-  })
+  // Net worth moved to /progress with the summary cards (Jan 2 2027).
 
   // First-run (Nov 29 2026): nothing entered yet means every card below is
   // $0 or a "add something" message. Lead with one clear next step instead.
@@ -255,6 +237,10 @@ export default async function DashboardPage() {
     .filter((d) => d.covered_by_transfer && !spendableDebtIds.has(d.id))
     .map((d) => ({ name: d.name, amount: Number(d.minimum_payment) || 0 }))
 
+
+  // Jan 2 2027 (audit Phase 1): anything Safe to Spend left out for having
+  // no due day, named on the card -- see lib/uncountedItems.ts.
+  const uncounted = findUncountedItems({ bills, debts: spendableDebts })
 
   let classifiedBills: ReturnType<typeof classifyItemsAroundCycle<typeof bills[number]>> = []
   let classifiedDebts: ReturnType<typeof classifyItemsAroundCycle<typeof debts[number]>> = []
@@ -392,9 +378,6 @@ export default async function DashboardPage() {
 
   // Admins act as the top (connected) tier so they can use/test every feature.
   const effectivePlan = profile?.is_admin ? "connected" : plan
-  const canUseCharts = planCanUseCharts(effectivePlan)
-  const canUseSnowball = planCanUseSnowball(effectivePlan)
-  const canUseAI = planCanUseAI(effectivePlan)
 
   return (
     <div className="max-w-6xl mx-auto px-6 py-10 space-y-8">
@@ -447,8 +430,21 @@ export default async function DashboardPage() {
           THE FIRST SCREEN
           --------------------------------------------------------------- */}
       {snapshot && (
-        <PaycheckSnapshotCard snapshot={snapshot} percentPaid={percentPaid} totalDebt={totalDebt} />
+        <PaycheckSnapshotCard
+          snapshot={snapshot}
+          percentPaid={percentPaid}
+          totalDebt={totalDebt}
+          uncounted={uncounted}
+        />
       )}
+      {/* Jan 2 2027 (audit Phase 1): Home shows the number ONCE. The
+          countdown card below repeated the same figure right under the
+          snapshot; its full breakdown lives on /safe-to-spend (linked from
+          the snapshot card). The near-term risk warning it carried is kept
+          here on its own, since a paycheck coming up short is exactly what
+          Home must not hide. */}
+      {snapshot && nearTermRisk && <PlanRiskBanner risk={nearTermRisk} />}
+      {!needsSetup && <HomeQuickActions showAfford={!accountSplit.isSplit} />}
 
       {/* ---------------------------------------------------------------
           Everything below here is the detail. It is all still on this page,
@@ -460,6 +456,7 @@ export default async function DashboardPage() {
 
       {accountSplit.isSplit ? (
         <div className="space-y-6">
+          <UncountedItemsNotice items={uncounted} />
           <p className="text-sm text-muted">
             You've linked bills, debts, or paychecks to more than one checking account, so this is split by
             account below -- money reserved for one account's bills is never counted as safe to spend out of
@@ -478,7 +475,7 @@ export default async function DashboardPage() {
             </div>
           ))}
         </div>
-      ) : (
+      ) : snapshot ? null : (
         <PaycheckCountdown
           result={safeToSpendResult}
           startingCash={startingCash}
@@ -487,6 +484,7 @@ export default async function DashboardPage() {
           coveredDebts={coveredDebts}
           risk={nearTermRisk}
           lookahead={lookahead}
+          uncounted={uncounted}
         />
       )}
       {/* Sep 9 2026, Vince: "create a new section for safe to spend so it's
@@ -507,110 +505,27 @@ export default async function DashboardPage() {
           Spend number -- not yet account-aware (see accountSplit above), so
           they're hidden rather than shown against a number that's wrong for
           a split household, once split is active. */}
-      {!accountSplit.isSplit && <WhatIfSpend result={safeToSpendResult} />}
+      {!accountSplit.isSplit && (
+        <div id="afford" className="scroll-mt-24">
+          <WhatIfSpend result={safeToSpendResult} />
+        </div>
+      )}
       {!accountSplit.isSplit && paycheckTalk && <PaycheckTalkCard narrative={paycheckTalk} />}
-      <SummaryCards netWorth={netWorth.netWorth} totalDebt={totalDebt} monthlyPayments={monthlyPayments} percentPaid={percentPaid} />
-      <DebtList debts={debts} />
-
-      {/* Real, usage-tied upgrade prompt (Aug 29 2026): PaywallCard already
-          existed fully built but was never mounted anywhere, so the only
-          way a free user ever saw pricing was by hitting a blurred
-          Charts/Snowball/AI panel further down the page. Once someone has
-          actually added debt -- the moment the interest they're paying is a
-          real number, not a hypothetical -- show them what upgrading gets
-          them, right here instead of only behind the paywalled panels. */}
+      {/* Real, usage-tied upgrade prompt (Aug 29 2026) -- the one upgrade
+          card Home keeps. Jan 2 2027 (audit Phase 1): the summary cards,
+          debt list, Charts, Snowball & Avalanche, AI Insights, achievements
+          and referral card that used to follow moved to /debt and /progress
+          (same components, same plan gates), so a free user no longer
+          scrolls past three blurred panels on the screen they open most. */}
       {effectivePlan === "free" && debts.length > 0 && (
         <PaywallCard user={user} debts={debts} />
       )}
-
-      {/* CHARTS */}
-      <div className="relative bg-[#0f172a] border border-gray-700 rounded-xl p-6 overflow-hidden">
-        <div className="mb-4 flex items-center gap-2">
-          <h2 className="text-lg font-semibold">Charts</h2>
-          <InfoHint
-            label="About Charts"
-            text="Visual breakdowns of your balances and payoff trajectory over time. Included with Momentum and Accelerate."
-          />
-        </div>
-
-        <div className={!canUseCharts ? "opacity-40 pointer-events-none" : ""}>
-          <DashboardCharts debts={debts} />
-        </div>
-
-        {!canUseCharts && (
-          <PaywallOverlay
-            priceId="price_1TO2RmFv1EcTs6LYp5OOlvOK"
-            title="Unlock Charts"
-            description="Upgrade to Momentum to access charts."
-          />
-        )}
-      </div>
-
-      {/* SNOWBALL */}
-      <div className="relative bg-[#0f172a] border border-gray-700 rounded-xl p-6 overflow-hidden">
-        <div className="mb-4 flex items-center gap-2">
-          <h2 className="text-lg font-semibold">Snowball &amp; Avalanche</h2>
-          <InfoHint
-            label="About Snowball & Avalanche"
-            text="Compares two payoff strategies - Snowball (smallest balance first) vs Avalanche (highest interest first) - so you can see which clears your debt faster. Accelerate."
-          />
-        </div>
-
-        <div className={!canUseSnowball ? "opacity-40 pointer-events-none" : ""}>
-          <DebtStrategyRace plan={effectivePlan} debts={debts} />
-        </div>
-
-        {!canUseSnowball && (
-          <PaywallOverlay
-            priceId="price_1TO2SSFv1EcTs6LYVswF0AwU"
-            title="Unlock Debt Strategies"
-            description="Accelerate plan required."
-          />
-        )}
-      </div>
-
-      {/* AI */}
-      <div className="relative bg-[#0f172a] border border-gray-700 rounded-xl p-6 overflow-hidden">
-        <div className="mb-4 flex items-center gap-2">
-          <h2 className="text-lg font-semibold">AI Insights</h2>
-          <InfoHint
-            label="About AI Insights"
-            text="A quick AI read on the one thing that matters most this pay period: a payment at risk, a change in your plan, or which debt to tackle first. For anything else -- can I afford this, what's due before payday -- ask the AI Money Assistant, which answers from all of your numbers. Accelerate."
-          />
-        </div>
-
-        <div className={!canUseAI ? "opacity-40 pointer-events-none" : ""}>
-          <AIInsightPanel />
-          {/* Nov 30 2026: the AI chat now answers from the user's own
-              numbers (lib/financialContext.ts), so point to it from here. */}
-          <Link
-            href="/ai-chat"
-            className="mt-4 inline-flex text-sm font-semibold text-emerald-400 hover:text-emerald-300"
-          >
-            Ask the AI Money Assistant about your money &rarr;
-          </Link>
-        </div>
-
-        {!canUseAI && (
-          <PaywallOverlay
-            priceId="price_1TO2SSFv1EcTs6LYVswF0AwU"
-            title="Unlock AI Insights"
-          />
-        )}
-      </div>
-
-      {/* Referrals moved to the bottom of the page (Vince, Aug 27 2026) --
-          it used to sit between the summary cards and the debt list, which
-          broke up the "here's where you stand" flow with a share prompt
-          before the user had even seen their own numbers. It's still on
-          every dashboard load, just after everything else. */}
-      {/* Moved down here Sep 12 2026 with the first-screen rebuild. This was
-          the very first thing on the page, above the money -- a badge strip
-          is a nice reward, but it is not what anyone opens this app to find
-          out. */}
-      <AchievementsStrip />
-
-      <ReferralCard userId={user.id} />
+      <Link
+        href="/progress"
+        className="flex items-center gap-1.5 text-sm font-semibold text-emerald-400 hover:underline"
+      >
+        See your progress: net worth, debt paid off and achievements <ArrowRight size={14} />
+      </Link>
 
     </div>
   )

@@ -36,31 +36,22 @@ type TourStep = { element?: string; title: string; description: string }
 // The selector is generated there as "nav-" + href with slashes stripped, so
 // /plan-drift is [data-tour="nav-plan-drift"]. Admin is deliberately
 // excluded -- admin-only, and it carries no data-tour attribute.
+// Jan 2 2027 (audit Phase 1): rewritten for the five-destination sidebar.
+// Sub-pages only show under the destination you are in, so the tour points
+// at the five destination headers ([data-tour="nav-section-<key>"], set in
+// Sidebar.tsx) and names what lives inside each one.
 const STEPS: TourStep[] = [
   { title: "Welcome to Paycheck Planner", description: "Here's a quick tour of where everything lives. It takes about a minute." },
   { element: '[data-tour="nav-getting-started"]', title: "Getting Started checklist", description: "Reopen this anytime to see what's left to set up -- and to replay this tour." },
-  { element: '[data-tour="nav-dashboard"]', title: "Your dashboard", description: "Your money at a glance - what's safe to spend, your balances, and what to do with anything left over." },
-  { element: '[data-tour="nav-safe-to-spend"]', title: "Safe to Spend", description: "The number most people come here for: what you can spend today without missing a bill. Start on Simple, switch to Detailed when you want the reasoning." },
-  { element: '[data-tour="nav-survival-mode"]', title: "Survival Mode", description: "A tighter, day-by-day view for when money is short before the next paycheck." },
-  { element: '[data-tour="nav-bills-debts"]', title: "Bills & debts", description: "Every recurring bill and debt in one place - amounts, due dates, and which account each is paid from. Mark anything paid as you go." },
-  { element: '[data-tour="nav-calendar"]', title: "Your calendar", description: "Bills, debts, and income in one month view, with your next 30 days always visible alongside it." },
-  { element: '[data-tour="nav-income"]', title: "Add your income", description: "Enter each paycheck and how often it arrives - everything else is built on this." },
-  { element: '[data-tour="nav-amortization"]', title: "Your Payoff Plan", description: "See your debt-free date and the order we'll knock out each balance. Download a PDF summary anytime." },
-  { element: '[data-tour="nav-paycheck-shield"]', title: "Paycheck Shield", description: "Stress-test your plan against real-life surprises and see which upcoming paycheck has the least room." },
-  { element: '[data-tour="nav-paycheck-autopilot"]', title: "Plan Autopilot", description: "A few days before payday, Autopilot drafts what that paycheck needs to cover -- included with the Autopilot plan." },
-  { element: '[data-tour="nav-plan-drift"]', title: "Plan Drift", description: "See whether you're still following the plan you started this pay period with -- and what's shifted if not." },
-  { element: '[data-tour="nav-goals"]', title: "Set your goals", description: "Create savings targets and other financial goals to work toward." },
-  { element: '[data-tour="nav-achievements"]', title: "Achievements", description: "Milestones you unlock as you build better money habits." },
-  { element: '[data-tour="nav-money-score"]', title: "The Money Quiz", description: "A free 2-minute quiz on your money habits -- get an instant, shareable score." },
-  { element: '[data-tour="nav-insights"]', title: "Insights", description: "A closer look at your spending and progress trends." },
-  { element: '[data-tour="nav-analytics"]', title: "Analytics", description: "Deeper charts and breakdowns of your finances, plus your Financial Health Score." },
-  { element: '[data-tour="nav-blog"]', title: "Financial Hub", description: "Articles, free calculators, and the 30-Day Challenge live here." },
-  { element: '[data-tour="nav-university"]', title: "Paycheck Planner University", description: "Short lessons on budgeting, paychecks, debt payoff, saving, credit, and financial freedom. Finish a course to unlock the next one." },
-  { element: '[data-tour="nav-ai-chat"]', title: "AI Money Assistant", description: "Like a CFO in your pocket: ask \"can I afford this?\" or \"what's due before payday?\" and get answers from your own numbers. Included with Accelerate and Autopilot." },
+  { element: '[data-tour="nav-section-home"]', title: "Home", description: "What's safe to spend today, anything that needs your attention, and what's coming up. Safe to Spend and your Calendar live here." },
+  { element: '[data-tour="nav-section-paychecks"]', title: "Paychecks", description: "Paycheck Shield shows whether each upcoming paycheck covers its bills. Your income, bills & debts, Plan Autopilot and Plan Drift live here too." },
+  { element: '[data-tour="nav-section-debt"]', title: "Debt", description: "Every debt in one place: your Payoff Plan and debt-free date, Snowball vs Avalanche, charts and analytics." },
+  { element: '[data-tour="nav-section-progress"]', title: "Progress", description: "Net worth, debt paid off, goals, your Money Score, insights and achievements." },
+  { element: '[data-tour="nav-section-profile"]', title: "Profile & settings", description: "Manage your plan, security (2FA), notifications, bank connections and your data." },
+  { element: '[data-tour="nav-blog"]', title: "Learn", description: "Articles, free calculators, the 30-Day Challenge and short University lessons." },
   { element: '[data-tour="nav-feedback"]', title: "Send feedback", description: "Tell us what's working, or a feature you'd like to see next." },
-  { element: '[data-tour="nav-account"]', title: "Account settings", description: "Manage your plan, security (2FA), notifications, and connected credit cards." },
-  { element: '[data-tour="nav-sign-out"]', title: "Sign out", description: "Sign out of your account from here anytime." },
-  { title: "You're all set", description: "Add your income and debts to see your payoff date. You can reopen this tour anytime from Getting Started." },
+  { title: "AI Money Assistant", description: "Tap the green chat button in the corner of any page to ask \"can I afford this?\" or \"what's due before payday?\" and get answers from your own numbers. Included with Accelerate and Autopilot." },
+  { title: "You're all set", description: "Add your income and bills to see what's safe to spend. You can reopen this tour anytime from Getting Started." },
 ]
 export default function ProductTour() {
   const running = useRef(false)

@@ -150,7 +150,6 @@ export default function Footer({ compact = false }: { compact?: boolean }) {
               <div className="space-y-2 text-gray-400 text-sm">
                 <p><Link href="/safe-to-spend" className="hover:text-white transition">Safe to Spend</Link></p>
                 <p><Link href="/paycheck-shield" className="hover:text-white transition">Paycheck Shield</Link></p>
-                <p><Link href="/survival-mode" className="hover:text-white transition">Survival Mode</Link></p>
                 <p><Link href="/paycheck-autopilot" className="hover:text-white transition">Paycheck Autopilot</Link></p>
                 <p><Link href="/debt-payoff-calculator" className="hover:text-white transition">Payoff Calculator</Link></p>
               </div>
