@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server"
+import { track } from "@/lib/track"
+import { AI_QUESTION_ASKED } from "@/lib/activationEvents"
+import { NextResponse, after } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { canUseAI } from "@/lib/permissions"
 import { requestHasAiConsent, AI_CONSENT_REQUIRED_MESSAGE } from "@/lib/aiConsent"
@@ -59,7 +61,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ response: AI_CONSENT_REQUIRED_MESSAGE, consentRequired: true }, { status: 403 })
     }
 
-    const { message, history } = await request.json()
+    const body = await request.json()
+    const { message, history } = body ?? {}
 
     if (!message || typeof message !== "string") {
       return NextResponse.json({ response: "Please enter a question." }, { status: 400 })
@@ -111,6 +114,13 @@ export async function POST(request: Request) {
         { status: 429 }
       )
     }
+
+    // Jan 2 2027 (audit Phase 4): activation tracking. Records that a
+    // question was asked and whether it came from a starter button -- never
+    // the question itself. Runs after the response is sent.
+    const uid = user.id
+    const fromStarter = body?.fromStarter === true
+    after(() => track(AI_QUESTION_ASKED, { userId: uid, metadata: { fromStarter } }))
 
     const apiKey = process.env.ANTHROPIC_API_KEY
     if (!apiKey) {

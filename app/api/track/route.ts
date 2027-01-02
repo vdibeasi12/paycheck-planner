@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server"
 import { checkAnonRateLimit, getClientIp } from "@/lib/anonRateLimit"
 import { track } from "@/lib/track"
+import {
+  ONBOARDING_STEP_COMPLETED,
+  UPGRADE_PROMPT_VIEWED,
+  UPGRADE_PROMPT_CLICKED,
+  isOnboardingStep,
+  cleanPlacement,
+} from "@/lib/activationEvents"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -24,7 +31,12 @@ export const dynamic = "force-dynamic"
 //     browser.
 // iap_load_failed (Nov 29 2026): sent by lib/iap.ts when the iOS app cannot
 // load App Store subscriptions, so an App Review failure leaves evidence.
-const ALLOWED_EVENTS = new Set(["page_view", "cta_clicked", "referral_click", "iap_load_failed"])
+// Jan 2 2027 (audit Phase 4): three activation events, accepted only from a
+// signed-in user and only with a known step or a clean placement slug (see
+// lib/activationEvents.ts), so they can't be used to fill the table with
+// arbitrary values.
+const SIGNED_IN_EVENTS = new Set([ONBOARDING_STEP_COMPLETED, UPGRADE_PROMPT_VIEWED, UPGRADE_PROMPT_CLICKED])
+const ALLOWED_EVENTS = new Set(["page_view", "cta_clicked", "referral_click", "iap_load_failed", ...SIGNED_IN_EVENTS])
 
 function cap(s: unknown, max: number): string | null {
   if (typeof s !== "string") return null
@@ -72,6 +84,9 @@ export async function POST(req: Request) {
     }
 
     const userId = await resolveUserId()
+    if (SIGNED_IN_EVENTS.has(eventName) && !userId) {
+      return new NextResponse(null, { status: 204 })
+    }
 
     const metadata: Record<string, unknown> = {
       path: cap(body.path, 300),
@@ -84,6 +99,14 @@ export async function POST(req: Request) {
       metadata.campaign = cap(body.campaign, 100)
     } else if (eventName === "referral_click") {
       metadata.ref = cap(body.ref, 100)
+    } else if (eventName === ONBOARDING_STEP_COMPLETED) {
+      if (!isOnboardingStep(body.step)) return new NextResponse(null, { status: 204 })
+      metadata.step = body.step
+      metadata.skipped = body.skipped === true
+    } else if (eventName === UPGRADE_PROMPT_VIEWED || eventName === UPGRADE_PROMPT_CLICKED) {
+      const placement = cleanPlacement(body.placement)
+      if (!placement) return new NextResponse(null, { status: 204 })
+      metadata.placement = placement
     } else if (eventName === "iap_load_failed") {
       metadata.stage = cap(body.stage, 60)
       metadata.detail = cap(body.detail, 500)

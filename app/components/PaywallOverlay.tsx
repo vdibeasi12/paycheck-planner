@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { trackUpgradePrompt } from "@/lib/trackClient"
 import { isNativeApp, useIsIOSApp } from "@/lib/platform"
 import { loadIAPPackages, purchaseIAPPackage } from "@/lib/iap"
 import { planForPriceId, TIERS } from "@/lib/plans"
@@ -10,13 +11,26 @@ type Props = {
   priceId: string
   title?: string
   description?: string
+  // Jan 2 2027 (audit Phase 4): which screen this prompt is on, for the
+  // admin's upgrade-prompt seen vs clicked counts. Defaults to a slug of the
+  // title ("Unlock Charts" -> "unlock_charts").
+  placement?: string
+}
+
+function slug(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "paywall"
 }
 
 export default function PaywallOverlay({
   priceId,
   title = "Upgrade to unlock",
   description = "This feature requires an upgrade.",
+  placement,
 }: Props) {
+  const place = placement ?? slug(title)
+  useEffect(() => {
+    trackUpgradePrompt("viewed", place)
+  }, [place])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const ios = useIsIOSApp()
@@ -76,6 +90,7 @@ export default function PaywallOverlay({
   }
 
   const handleCheckout = async () => {
+    trackUpgradePrompt("clicked", place)
     // Guideline 3.1.1: iOS purchases go through RevenueCat/StoreKit, right
     // here in the overlay, instead of Stripe checkout. Google Play has no
     // equivalent restriction, so Android keeps using Stripe below, same as

@@ -35,3 +35,31 @@ export async function track(
     console.error(`track(${eventName}) failed:`, e);
   }
 }
+
+// Records an event only the first time it happens for a user (e.g.
+// first_safe_to_spend_viewed). A check-then-insert, so two page loads at the
+// same instant could both record it; the admin funnel counts distinct users,
+// so a rare duplicate doesn't change any number. Never throws.
+export async function trackOnce(
+  eventName: string,
+  userId: string,
+  metadata: Record<string, unknown> = {}
+): Promise<void> {
+  try {
+    const sb = serviceClient();
+    const { data, error } = await sb
+      .from("events")
+      .select("id")
+      .eq("event_name", eventName)
+      .eq("user_id", userId)
+      .limit(1);
+    if (error) {
+      console.error(`trackOnce(${eventName}) lookup failed:`, error.message);
+      return;
+    }
+    if (data && data.length > 0) return;
+    await track(eventName, { userId, metadata });
+  } catch (e) {
+    console.error(`trackOnce(${eventName}) failed:`, e);
+  }
+}

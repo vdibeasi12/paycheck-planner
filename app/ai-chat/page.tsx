@@ -112,7 +112,7 @@ export default function AIChatPage() {
     if (el) el.scrollTop = el.scrollHeight
   }, [messages, loading])
 
-  async function send(text: string) {
+  async function send(text: string, fromStarter = false) {
     const question = text.trim()
     if (!question || loading) return
     const userMessage: Message = { id: `u${Date.now()}`, role: "user", content: question }
@@ -126,7 +126,7 @@ export default function AIChatPage() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: aiJsonHeaders(),
-        body: JSON.stringify({ message: question, history }),
+        body: JSON.stringify({ message: question, history, fromStarter }),
       })
       const data = await res.json().catch(() => ({}))
       if (data?.consentRequired) {
@@ -231,7 +231,7 @@ export default function AIChatPage() {
                 <button
                   key={q}
                   type="button"
-                  onClick={() => void send(q)}
+                  onClick={() => void send(q, true)}
                   disabled={loading}
                   className="rounded-xl border border-default bg-surface px-3 py-2.5 text-left text-sm font-medium text-secondary transition hover:border-emerald-500/50 hover:text-primary disabled:opacity-50"
                 >

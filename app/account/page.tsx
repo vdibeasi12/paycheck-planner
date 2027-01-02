@@ -108,6 +108,25 @@ export default function AccountPage() {
           <BiometricLockToggle />
         </SectionErrorBoundary>
 
+        {/* Sessions (Jan 2 2027, audit Phase 4) */}
+        <div className="rounded-2xl border border-gray-700 bg-[#0f172a] p-6 shadow-sm">
+          <div className="flex items-center gap-2">
+            <LogOut size={20} className="text-emerald-500" />
+            <h2 className="text-lg font-semibold text-white">Signed-in devices</h2>
+          </div>
+          <p className="mt-2 text-sm text-gray-400">
+            You stay signed in on each browser and phone until you sign out there. Lost a phone, or think someone
+            else signed in? Sign out everywhere, then change your password below.
+          </p>
+          <button
+            type="button"
+            onClick={() => hardSignOut(undefined, { everywhere: true })}
+            className="mt-4 rounded-lg border border-gray-700 px-3 py-2 text-sm font-medium text-gray-300 hover:bg-[#1a233a]"
+          >
+            Sign out of all devices
+          </button>
+        </div>
+
         {/* Change password */}
         <div className="rounded-2xl border border-gray-700 bg-[#0f172a] p-6 shadow-sm">
           <div className="flex items-center gap-2">
@@ -188,4 +207,4 @@ export default function AccountPage() {
       </div>
     </div>
   );
-}
+}

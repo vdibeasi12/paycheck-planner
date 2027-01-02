@@ -26,12 +26,16 @@ const FAQS = [
     a: "No. Every plan works with numbers you type in yourself. Connecting accounts is optional and only available on the Autopilot plan, where it keeps balances and debts up to date for you.",
   },
   {
+    q: "How long do you keep my data?",
+    a: "For as long as you have an account. When you delete it, your data leaves our live systems right away and our encrypted backups within 30 days. Payment records are kept by Stripe, Apple or Google as the law requires.",
+  },
+  {
     q: "Do you sell my data?",
     a: "No. We do not sell your personal or financial information, and we do not use it for advertising.",
   },
   {
     q: "What happens to my data if I delete my account?",
-    a: "Your account and everything in it, including income, bills, debts, goals, imported transactions and connected-account data, is deleted right away, and any bank connections are revoked at Plaid first. Copies in our encrypted backups are overwritten after a limited period.",
+    a: "Your account and everything in it, including income, bills, debts, goals, imported transactions and connected-account data, is deleted right away, and any bank connections are revoked at Plaid first. Copies in our encrypted backups are gone within 30 days.",
   },
 ]
 
@@ -155,6 +159,25 @@ export default function SecurityPage() {
             </p>
           </Section>
 
+          <Section title="Sessions and devices">
+            <ul className="list-disc space-y-2 pl-5">
+              <li>
+                Once you sign in, you stay signed in on that browser or phone until you sign out, so you don&apos;t have to
+                type your password every visit. On a shared or public computer, sign out when you&apos;re done.
+              </li>
+              <li>
+                <strong className="text-white">Sign out of all devices:</strong> in your Account settings, one button ends
+                every session on every browser and phone. Use it if you lose a phone or think someone else has signed in,
+                then change your password.
+              </li>
+              <li>
+                In the iPhone and Android apps you can turn on an app lock, so Face ID, Touch ID or your fingerprint is
+                needed to open the app, right away or after 1, 5 or 15 minutes away.
+              </li>
+              <li>Deleting your account signs you out everywhere.</li>
+            </ul>
+          </Section>
+
           <Section title="You're in control">
             <ul className="list-disc space-y-2 pl-5">
               <li>
@@ -176,6 +199,35 @@ export default function SecurityPage() {
             </ul>
           </Section>
 
+          <Section title="How long we keep your data">
+            <ul className="list-disc space-y-2 pl-5">
+              <li>While you have an account, we keep what you&apos;ve entered or connected so your plan keeps working.</li>
+              <li>
+                When you delete your account, it&apos;s removed from our live database right away. Our encrypted backups
+                roll over, so any copy in them is gone within 30 days.
+              </li>
+              <li>
+                Payment records are kept by Stripe, Apple or Google for tax and fraud-prevention rules, separately from us.
+              </li>
+              <li>
+                Anonymous usage counts, like &quot;a setup step was finished,&quot; stay in our statistics but are no longer
+                linked to you. They never include your numbers, bills or questions.
+              </li>
+            </ul>
+          </Section>
+
+          <Section title="Reporting a security issue">
+            <p>
+              If you think you&apos;ve found a security problem in Paycheck Planner, email{" "}
+              <a href="mailto:support@paycheckplanner.ai?subject=Security%20report" className="text-green-500 hover:text-green-400">
+                support@paycheckplanner.ai
+              </a>{" "}
+              with &quot;Security report&quot; in the subject. Tell us what you found, where, and how to reproduce it. Please
+              don&apos;t access other people&apos;s data or share the problem publicly until we&apos;ve fixed it. We read every
+              report, will reply to let you know we&apos;re on it, and will tell you when it&apos;s fixed.
+            </p>
+          </Section>
+
           <Section title="Common questions">
             <div className="space-y-4">
               {FAQS.map((f) => (
@@ -188,7 +240,7 @@ export default function SecurityPage() {
           </Section>
 
           <p className="text-sm text-gray-400">
-            Found a security issue or have a privacy question? Email{" "}
+            Have a privacy question? Email{" "}
             <a href="mailto:support@paycheckplanner.ai" className="text-green-500 hover:text-green-400">
               support@paycheckplanner.ai
             </a>

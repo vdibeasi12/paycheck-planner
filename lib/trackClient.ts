@@ -102,3 +102,26 @@ export function trackReferralClick(ref: string) {
     ref,
   })
 }
+
+// Jan 2 2027 (audit Phase 4): activation events. The route only records
+// these for a signed-in user (see app/api/track/route.ts).
+export function trackOnboardingStep(step: "paycheck" | "balance" | "bills" | "debts_goal", skipped = false) {
+  send({ eventName: "onboarding_step_completed", step, skipped })
+}
+
+// Counted once per browser tab session per placement for "viewed", so a
+// re-render or a return visit in the same session isn't a second view.
+export function trackUpgradePrompt(kind: "viewed" | "clicked", placement: string) {
+  try {
+    if (kind === "viewed") {
+      const key = "pp_up_seen_" + placement
+      if (typeof sessionStorage !== "undefined") {
+        if (sessionStorage.getItem(key)) return
+        sessionStorage.setItem(key, "1")
+      }
+    }
+  } catch {
+    /* storage can be unavailable; still send */
+  }
+  send({ eventName: kind === "viewed" ? "upgrade_prompt_viewed" : "upgrade_prompt_clicked", placement })
+}

@@ -94,7 +94,6 @@ const SECTIONS: NavSection[] = [
     items: [
       { href: "/debt", labelKey: "nav.overview" },
       { href: "/amortization", labelKey: "nav.payoffPlan" },
-      { href: "/analytics", labelKey: "nav.analytics" },
     ],
   },
   {
@@ -107,7 +106,6 @@ const SECTIONS: NavSection[] = [
       { href: "/progress", labelKey: "nav.overview" },
       { href: "/goals", labelKey: "nav.goals" },
       { href: "/money-score", labelKey: "nav.moneyScore" },
-      { href: "/insights", labelKey: "nav.insights" },
       { href: "/achievements", labelKey: "nav.achievements" },
     ],
   },

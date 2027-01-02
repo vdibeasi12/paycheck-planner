@@ -12,7 +12,7 @@ export default function PrivacyPage() {
     <div className="min-h-screen bg-[#020617] text-white py-12">
       <div className="max-w-4xl mx-auto px-6">
         <h1 className="text-4xl font-bold mb-2">Privacy Policy</h1>
-        <p className="text-gray-500 text-sm mb-8">Last updated: January 1, 2027</p>
+        <p className="text-gray-500 text-sm mb-8">Last updated: January 2, 2027</p>
 
         <div className="space-y-6 text-gray-300 text-sm leading-relaxed">
           <section>
@@ -121,10 +121,12 @@ export default function PrivacyPage() {
               We keep your information for as long as your account is active or as needed to provide
               the Service. You can delete your account at any time from your account settings, which
               permanently removes Your Data (including financial entries and any connected-account
-              data) from our active systems. Residual copies may persist in encrypted backups for a
-              limited period before being overwritten, and we may retain limited records where
-              required by law or for legitimate business purposes such as tax and transaction
-              records.
+              data) from our active systems right away. Residual copies in encrypted backups are
+              removed within 30 days as those backups roll over. Usage events that never contained
+              your financial information remain in aggregate statistics but are no longer linked to
+              your account. We, and our payment processors (Stripe, Apple and Google), may retain
+              limited records where required by law or for legitimate business purposes such as tax
+              and transaction records.
             </p>
           </section>
 
@@ -186,7 +188,7 @@ export default function PrivacyPage() {
 
           <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg p-4 mt-8">
             <p className="text-blue-400 text-xs">
-              <strong>Last Updated:</strong> June 20, 2026. We may update this policy at any time;
+              <strong>Last Updated:</strong> January 2, 2027. We may update this policy at any time;
               please review it periodically.
             </p>
           </div>

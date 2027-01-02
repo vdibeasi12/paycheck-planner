@@ -1,15 +1,20 @@
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { ArrowRight, CalendarClock, PieChart, Receipt, TrendingDown } from "lucide-react"
+import { ArrowRight, CalendarClock, Receipt, TrendingDown } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 import DebtList from "@/app/components/DebtList"
+import DebtAnalytics from "@/app/components/DebtAnalytics"
 import DebtStrategyRace from "@/app/components/DebtStrategyRace"
 import DashboardCharts from "@/app/components/DashboardCharts"
 import PaywallOverlay from "@/app/components/PaywallOverlay"
 import InfoHint from "@/app/components/InfoHint"
 import DataLoadError from "@/app/components/DataLoadError"
 import { newLoadTracker, rowsOrFail, didAnyLoadFail } from "@/lib/dataLoad"
-import { canUseCharts as planCanUseCharts, canUseSnowball as planCanUseSnowball } from "@/lib/permissions"
+import {
+  canUseCharts as planCanUseCharts,
+  canUseSnowball as planCanUseSnowball,
+  canUseAdvancedAnalytics,
+} from "@/lib/permissions"
 
 // app/debt/page.tsx
 //
@@ -25,7 +30,6 @@ import { canUseCharts as planCanUseCharts, canUseSnowball as planCanUseSnowball 
 const LINKS = [
   { href: "/amortization", label: "Payoff Plan", body: "Your debt-free date, and what extra payments change.", Icon: CalendarClock },
   { href: "/bills-debts", label: "Bills & Debts", body: "Add, edit and mark payments paid.", Icon: Receipt },
-  { href: "/analytics", label: "Debt Analytics", body: "Interest, balances and trends in detail.", Icon: PieChart },
 ]
 
 export default async function DebtPage() {
@@ -65,7 +69,7 @@ export default async function DebtPage() {
         <h1 className="text-2xl font-bold text-primary">Debt</h1>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {LINKS.map(({ href, label, body, Icon }) => (
           <Link
             key={href}
@@ -119,10 +123,20 @@ export default async function DebtPage() {
           <PaywallOverlay
             priceId="price_1TO2SSFv1EcTs6LYVswF0AwU"
             title="Unlock Debt Strategies"
-            description="Accelerate plan required."
+            description="Accelerate adds payoff strategies and detailed debt analytics."
           />
         )}
       </div>
+
+      {/* Jan 2 2027 (audit Phase 4, R10): Debt Analytics moved here from its
+          own page. Shown only on plans that include it -- free and Momentum
+          users already see the one Accelerate prompt just above, so there is
+          no second locked panel for the same upgrade. */}
+      {canUseAdvancedAnalytics(effectivePlan) && (
+        <section id="analytics" className="scroll-mt-20">
+          <DebtAnalytics />
+        </section>
+      )}
     </div>
   )
 }

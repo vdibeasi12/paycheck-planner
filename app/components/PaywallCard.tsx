@@ -1,6 +1,8 @@
 "use client"
 
+import { useEffect } from "react"
 import { useIsNativeApp } from "@/lib/platform"
+import { trackUpgradePrompt } from "@/lib/trackClient"
 import UpgradeButton from "@/app/components/UpgradeButton"
 import { getDebtSummary } from "@/lib/previewEngine"
 import { Debt } from "@/lib/financeEngine"
@@ -14,6 +16,10 @@ export default function PaywallCard({
   debts: Debt[]
 }) {
   const native = useIsNativeApp()
+  // Jan 2 2027 (audit Phase 4): counted in the admin's upgrade-prompt funnel.
+  useEffect(() => {
+    trackUpgradePrompt("viewed", "home_paywall_card")
+  }, [])
   const summary = getDebtSummary(debts)
 
   // Single source of truth: the Premium tier drives the price shown here,
@@ -57,7 +63,9 @@ export default function PaywallCard({
             </p>
           </div>
 
-          <UpgradeButton />
+          <div onClickCapture={() => trackUpgradePrompt("clicked", "home_paywall_card")}>
+            <UpgradeButton />
+          </div>
 
           <p className="text-xs text-gray-400 mt-4">
             Cancel anytime. No risk.

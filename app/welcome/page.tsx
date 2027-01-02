@@ -23,6 +23,7 @@ import { supabase } from "@/lib/supabase/client"
 import { toISODate } from "@/lib/paycheckCycles"
 import { checkAchievementsAndCelebrate } from "@/lib/checkAchievements"
 import { getMaxDebts } from "@/lib/permissions"
+import { trackOnboardingStep } from "@/lib/trackClient"
 
 // Jan 2 2027 (audit Phase 2; Vince approved): four short steps instead of
 // two -- paycheck, checking balance, bills, then debts and a goal (both
@@ -214,6 +215,8 @@ export default function WelcomePage() {
 
       setHasIncome(true)
       void checkAchievementsAndCelebrate()
+      trackOnboardingStep("paycheck")
+      trackOnboardingStep("balance")
       setStep(3)
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Please try again.")
@@ -247,6 +250,7 @@ export default function WelcomePage() {
       }
     }
     if (filled.length === 0) {
+      trackOnboardingStep("bills", true)
       setStep(4)
       return
     }
@@ -272,6 +276,7 @@ export default function WelcomePage() {
       void checkAchievementsAndCelebrate()
       setBills([emptyBill()])
       setHasBills(true)
+      trackOnboardingStep("bills")
       setStep(4)
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Please try again.")
@@ -310,6 +315,7 @@ export default function WelcomePage() {
       if (!Number.isFinite(target) || target <= 0) return setError("Enter how much you want to save.")
     }
     if (filled.length === 0 && !wantsGoal) {
+      trackOnboardingStep("debts_goal", true)
       finish()
       return
     }
@@ -351,6 +357,7 @@ export default function WelcomePage() {
         if (goalErr) throw new Error(goalErr.message || "Could not save your goal.")
       }
       void checkAchievementsAndCelebrate()
+      trackOnboardingStep("debts_goal")
       finish()
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Please try again.")

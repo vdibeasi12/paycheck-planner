@@ -1,3 +1,5 @@
+import { track } from "@/lib/track"
+import { AUTOPILOT_PLAN_APPROVED } from "@/lib/activationEvents"
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { canUseAutopilot } from "@/lib/permissions"
@@ -60,6 +62,9 @@ export async function POST(req: Request) {
   if (updateErr) {
     return NextResponse.json({ ok: false, error: "Could not save decision" }, { status: 500 })
   }
+
+  // Jan 2 2027 (audit Phase 4): activation tracking.
+  if (status === "approved") await track(AUTOPILOT_PLAN_APPROVED, { userId: user.id, metadata: { proposalId } })
 
   return NextResponse.json({ ok: true })
 }

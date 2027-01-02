@@ -22,8 +22,19 @@ const sidebar = readFileSync(join(root, "app/components/Sidebar.tsx"), "utf8")
 const OLD_LINKS = [
   "/dashboard", "/safe-to-spend", "/bills-debts", "/calendar", "/income", "/amortization",
   "/paycheck-shield", "/paycheck-autopilot", "/plan-drift", "/goals", "/achievements", "/money-score",
-  "/insights", "/analytics", "/blog", "/university",
+  "/blog", "/university",
 ]
+// Jan 2 2027 (Phase 4): Insights and Debt Analytics were folded into Progress
+// and Debt; their old addresses must redirect to the new sections.
+const FOLDED: [string, string][] = [
+  ["app/insights/page.tsx", 'redirect("/progress#breakdown")'],
+  ["app/analytics/page.tsx", 'redirect("/debt#analytics")'],
+]
+for (const [file, target] of FOLDED) {
+  check(readFileSync(join(root, file), "utf8").includes(target), `${file} redirects (${target})`)
+}
+check(readFileSync(join(root, "app/progress/page.tsx"), "utf8").includes('id="breakdown"'), "Progress holds the Insights breakdown")
+check(readFileSync(join(root, "app/debt/page.tsx"), "utf8").includes("<DebtAnalytics"), "Debt holds Debt Analytics")
 for (const href of OLD_LINKS) check(sidebar.includes(`href: "${href}"`), `sidebar still links ${href}`)
 for (const href of ["/debt", "/progress", "/account"]) check(sidebar.includes(`href: "${href}"`), `sidebar links the ${href} destination`)
 check(!sidebar.includes('href: "/survival-mode"'), "Survival Mode is no longer a nav link")
