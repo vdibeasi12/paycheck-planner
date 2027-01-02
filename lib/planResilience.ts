@@ -260,7 +260,7 @@ export function itemsInCycleWindow<T extends { amount: number; due_date: number 
 // a single cycle can be judged on its own (nearestWeakCycle instead scans
 // every cycle looking for the earliest break/tight one across the whole
 // plan -- a different question).
-function cycleVerdict(cycle: PaycheckCycle): ScenarioVerdict {
+export function cycleVerdict(cycle: PaycheckCycle): ScenarioVerdict {
   if (cycle.runningBalance < 0) return "breaks"
   const threshold = cycle.amount > 0 ? cycle.amount * TIGHT_CUSHION_RATIO : THIN_CUSHION_FLOOR
   if (cycle.runningBalance < threshold) return "tight"

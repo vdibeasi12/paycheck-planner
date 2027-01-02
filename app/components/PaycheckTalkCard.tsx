@@ -3,25 +3,19 @@
 import { MessageCircle, ArrowRight } from "lucide-react"
 import { useFormatCurrency } from "@/lib/i18n/formatCurrency"
 import type { PaycheckTalkNarrative } from "@/lib/paycheckCapacity"
+import type { ScenarioVerdict } from "@/lib/planResilience"
+import { ALONE_HEADING, ALONE_LABEL, WITH_CASH_HEADING, WITH_CASH_LABEL } from "@/lib/paycheckLabels"
+import { ALONE_TONE, WITH_CASH_TONE } from "./paycheckTones"
 
 type Props = {
   narrative: PaycheckTalkNarrative
+  // Jan 2 2027 (audit Phase 3): the same two labels Paycheck Shield uses.
+  // withCash is planResilience.ts's cycleVerdict for this same paycheck.
+  withCash?: { verdict: ScenarioVerdict; balanceAfter: number } | null
 }
 
 function formatDate(iso: string): string {
   return new Date(iso + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" })
-}
-
-const LEVEL_STYLE: Record<string, { dot: string; text: string }> = {
-  very_tight: { dot: "bg-red-400", text: "text-red-400" },
-  moderate: { dot: "bg-amber-400", text: "text-amber-400" },
-  healthy: { dot: "bg-emerald-400", text: "text-emerald-400" },
-}
-
-const LEVEL_LABEL: Record<string, string> = {
-  very_tight: "Very Tight",
-  moderate: "Moderate",
-  healthy: "Healthy",
 }
 
 /**
@@ -31,10 +25,10 @@ const LEVEL_LABEL: Record<string, string> = {
  * "what can I spend today" and this answers a different question: "which of
  * my paychecks actually has room."
  */
-export default function PaycheckTalkCard({ narrative }: Props) {
+export default function PaycheckTalkCard({ narrative, withCash }: Props) {
   const formatMoney = useFormatCurrency()
   const { thisCycle, nextCycle, headline, detail, recommendation } = narrative
-  const style = LEVEL_STYLE[thisCycle.level]
+  const style = ALONE_TONE[thisCycle.level]
 
   return (
     <div className="rounded-2xl border border-gray-700 bg-[#0b1220] p-6 space-y-4">
@@ -47,22 +41,36 @@ export default function PaycheckTalkCard({ narrative }: Props) {
           {/* Jan 2 2027 (audit): this card reads the paycheck on its own, so
               it can say "very tight" right under a healthy Safe to Spend that
               also counts the cash already in checking. Say which view it is. */}
-          <p className="text-sm text-gray-400">
-            Your {formatDate(thisCycle.date)} paycheck on its own, in plain English. Safe to Spend above also counts the
-            cash you already have.
-          </p>
+          <p className="text-sm text-gray-400">Your {formatDate(thisCycle.date)} paycheck, in plain English.</p>
         </div>
       </div>
 
       <div>
         <p className="text-white font-medium">{headline}</p>
         <p className="mt-1 text-sm text-gray-400">{detail}</p>
-        <div className="mt-3 flex items-center gap-2 text-sm">
-          <span className={`h-2 w-2 rounded-full ${style.dot}`} />
-          <span className={`font-semibold ${style.text}`}>{LEVEL_LABEL[thisCycle.level]}</span>
-          <span className="text-gray-500">
-            &middot; {formatMoney(thisCycle.cushion)} of {formatMoney(thisCycle.amount)} left over
-          </span>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-lg border border-gray-700 px-3 py-2">
+            <p className="text-xs text-gray-500">{ALONE_HEADING}</p>
+            <p className={`mt-0.5 flex items-center gap-1.5 text-sm font-semibold ${style.text}`}>
+              <span className={`h-2 w-2 rounded-full ${style.dot}`} />
+              {ALONE_LABEL[thisCycle.level]} &middot; {thisCycle.capacityPct}%
+            </p>
+            <p className="mt-0.5 text-xs text-gray-500">
+              {formatMoney(thisCycle.cushion)} of {formatMoney(thisCycle.amount)} left after this period&apos;s bills
+            </p>
+          </div>
+          {withCash && (
+            <div className="rounded-lg border border-gray-700 px-3 py-2">
+              <p className="text-xs text-gray-500">{WITH_CASH_HEADING}</p>
+              <p className={`mt-0.5 flex items-center gap-1.5 text-sm font-semibold ${WITH_CASH_TONE[withCash.verdict].text}`}>
+                <span className={`h-2 w-2 rounded-full ${WITH_CASH_TONE[withCash.verdict].dot}`} />
+                {WITH_CASH_LABEL[withCash.verdict]}
+              </p>
+              <p className="mt-0.5 text-xs text-gray-500">
+                {formatMoney(withCash.balanceAfter)} projected in checking once it lands
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
