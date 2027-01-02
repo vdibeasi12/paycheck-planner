@@ -2,19 +2,13 @@
 
 import { GitCompare } from "lucide-react"
 import { useFormatCurrency } from "@/lib/i18n/formatCurrency"
-import type { PlanBreakdown, DriftResult, DriftCategory } from "@/lib/planDrift"
+import type { PlanBreakdown, DriftResult } from "@/lib/planDrift"
+import { driftSentence } from "./PlanDriftSummary"
 
 type Props = {
   planned: PlanBreakdown | null
   current: PlanBreakdown | null
   drift: DriftResult | null
-}
-
-const CATEGORY_LABEL: Record<DriftCategory, string> = {
-  bills: "Bills",
-  debts: "Debt",
-  goals: "Goals",
-  flexible: "Flexible",
 }
 
 function formatDate(iso: string): string {
@@ -91,15 +85,7 @@ export default function PlanDriftView({ planned, current, drift }: Props) {
     )
   }
 
-  const narrative = (() => {
-    const shift = drift.biggestShift
-    if (!shift) return "Right on plan so far this pay period -- nothing's shifted."
-    const amount = formatMoney(Math.abs(shift.delta))
-    const label = CATEGORY_LABEL[shift.category]
-    return shift.delta < 0
-      ? `You've redirected ${amount} away from ${label} toward flexible spending this pay period.`
-      : `You've redirected ${amount} from flexible spending toward ${label} this pay period.`
-  })()
+  const narrative = driftSentence(drift, formatMoney)
 
   return (
     <div className="max-w-3xl mx-auto px-6 py-10 space-y-8">

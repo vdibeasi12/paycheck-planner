@@ -15,7 +15,7 @@ import {
   projectPaycheckCycles,
   toISODate,
 } from "@/lib/paycheckCycles"
-import { nearestWeakCycle, buildUpcomingForecast } from "@/lib/planResilience"
+import { nearestWeakCycle, buildUpcomingForecast, cycleVerdict } from "@/lib/planResilience"
 import { resolveStartingCash, savingsAccountIdsOf, type CashAccountRow } from "@/lib/cashBalance"
 import { computeAccountSplitSafeToSpend } from "@/lib/accountSafeToSpend"
 import { computeCapacityForCycles, generatePaycheckTalk } from "@/lib/paycheckCapacity"
@@ -512,7 +512,16 @@ export default async function DashboardPage() {
           <WhatIfSpend result={safeToSpendResult} />
         </div>
       )}
-      {!accountSplit.isSplit && paycheckTalk && <PaycheckTalkCard narrative={paycheckTalk} />}
+      {!accountSplit.isSplit && paycheckTalk && (
+        <PaycheckTalkCard
+          narrative={paycheckTalk}
+          withCash={
+            upcomingCycles[0]
+              ? { verdict: cycleVerdict(upcomingCycles[0]), balanceAfter: upcomingCycles[0].runningBalance }
+              : null
+          }
+        />
+      )}
       {/* Real, usage-tied upgrade prompt (Aug 29 2026) -- the one upgrade
           card Home keeps. Jan 2 2027 (audit Phase 1): the summary cards,
           debt list, Charts, Snowball & Avalanche, AI Insights, achievements

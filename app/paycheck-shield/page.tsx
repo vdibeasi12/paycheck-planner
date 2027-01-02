@@ -4,7 +4,9 @@ import { computePlanResilience, computeAccountSplitPlanResilience } from "@/lib/
 import { shouldSplitByAccount } from "@/lib/accountSafeToSpend"
 import { resolveStartingCash, savingsAccountIdsOf, type CashAccountRow } from "@/lib/cashBalance"
 import { toISODate } from "@/lib/paycheckCycles"
+import { computeCurrentBreakdown, computeDrift } from "@/lib/planDrift"
 import PaycheckShieldView from "@/app/components/PaycheckShieldView"
+import type { PlanDriftSummaryProps } from "@/app/components/PlanDriftSummary"
 
 /**
  * "Paycheck Shield" -- stress-tests the paycheck plan lib/planResilience.ts
@@ -50,7 +52,7 @@ export default async function PaycheckShieldPage() {
   } = await supabase.auth.getUser()
   if (!user) redirect("/login")
 
-  const [incomeRes, billsRes, debtsRes, goalsRes, cashRes] = await Promise.all([
+  const [incomeRes, billsRes, debtsRes, goalsRes, cashRes, snapshotRes] = await Promise.all([
     supabase.from("income").select("*").eq("user_id", user.id),
     supabase
       .from("bills")
@@ -62,6 +64,15 @@ export default async function PaycheckShieldPage() {
       .eq("user_id", user.id),
     supabase.from("financial_goals").select("target_amount, current_amount, deadline, status").eq("user_id", user.id),
     supabase.from("cash_accounts").select("id, kind, name, balance, balance_as_of").eq("user_id", user.id),
+    // Jan 2 2027 (audit Phase 3): Plan Drift's "what changed" shows at the
+    // top of this page now -- same snapshot /plan-drift reads.
+    supabase
+      .from("paycheck_plan_snapshots")
+      .select("cycle_date, amount, bills_amount, debts_amount, goals_amount, flexible_amount")
+      .eq("user_id", user.id)
+      .order("cycle_date", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ])
 
   const income = incomeRes.data ?? []
@@ -104,8 +115,25 @@ export default async function PaycheckShieldPage() {
       })
     : null
 
+  // Same recompute /plan-drift does. Only shown when both sides exist.
+  let drift: PlanDriftSummaryProps | null = null
+  const snap = snapshotRes.data
+  if (snap) {
+    const planned = {
+      cycleDate: snap.cycle_date,
+      amount: Number(snap.amount) || 0,
+      billsAmount: Number(snap.bills_amount) || 0,
+      debtsAmount: Number(snap.debts_amount) || 0,
+      goalsAmount: Number(snap.goals_amount) || 0,
+      flexibleAmount: Number(snap.flexible_amount) || 0,
+    }
+    const current = computeCurrentBreakdown(snap.cycle_date, { income, bills, debts, goals })
+    if (current) drift = { planned, current, drift: computeDrift(planned, current) }
+  }
+
   return (
     <PaycheckShieldView
+      drift={drift}
       result={result}
       bills={bills}
       debts={debts}

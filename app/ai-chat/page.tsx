@@ -36,11 +36,16 @@ const GREETING: Message = {
     "Hi! I can see the balances, paychecks, bills, debts and goals you've entered, so ask me about your money the way you'd ask your own CFO. For example: can I afford something, what's due before payday, or how to get out of debt faster.",
 }
 
+// Jan 2 2027 (audit Phase 3, R6): the seven questions from the product
+// brief, each one answerable from the client file (lib/financialContext.ts).
 const STARTERS = [
-  "Can I afford a $200 purchase this week?",
-  "What's due before my next paycheck?",
-  "How am I doing this month?",
-  "What's my fastest way out of debt?",
+  "Can I afford a $150 purchase?",
+  "What bills are due before my next paycheck?",
+  "Can I pay an extra $100 toward my credit card?",
+  "What happens if my paycheck is delayed?",
+  "How much interest could I save by paying more?",
+  "How can I raise my Safe to Spend?",
+  "Am I on track with my goals?",
 ]
 
 const WHAT_IS_SENT =
