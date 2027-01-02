@@ -14,7 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const base = "https://paycheckplanner.ai"
   // Fixed date, not new Date(): a lastmod that changes on every deploy is one
   // Google learns to ignore. Bump this when public page content changes.
-  const now = new Date("2026-12-07T00:00:00Z")
+  const now = new Date("2027-01-01T00:00:00Z")
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: `${base}/`, lastModified: now, changeFrequency: "weekly", priority: 1.0 },
@@ -43,6 +43,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { url: `${base}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     { url: `${base}/disclaimer`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${base}/security`, lastModified: now, changeFrequency: "yearly", priority: 0.5 },
   ]
 
   // Every blog post is picked up automatically -- add a post to lib/blog.ts

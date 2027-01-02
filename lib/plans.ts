@@ -36,6 +36,10 @@ export type Tier = {
   // comparison table further down the page. Keep these in step with
   // FEATURE_GROUPS below and with lib/permissions.ts.
   highlights?: string[];
+  // Jan 1 2027: one plain sentence on who the plan is for, shown on the
+  // pricing card as "Best if ...". The highlights say what a plan adds; this
+  // says why someone would pick it over the plan below it.
+  bestFor?: string;
 };
 
 // Flip to true to launch the Autopilot (Plaid bank-sync) tier publicly.
@@ -54,6 +58,7 @@ export const TIERS: Tier[] = [
     cta: "Start free",
     stripe: {},
     highlights: ["Safe to Spend & Paycheck Shield", "Bills, paychecks & payday calendar", "Up to 3 debts"],
+    bestFor: "you want to know what you can safely spend before payday.",
   },
   {
     id: "starter",
@@ -63,6 +68,7 @@ export const TIERS: Tier[] = [
     priceAnnual: 39.99, // ~10 months -- two months free
     cta: "Build Momentum",
     highlights: ["Everything in Free", "Charts of your debt shrinking", "Up to 10 debts"],
+    bestFor: "you have more than 3 debts and want to watch them shrink.",
     stripe: {
       monthly: process.env.NEXT_PUBLIC_STRIPE_STARTER_MONTHLY,
       annual: process.env.NEXT_PUBLIC_STRIPE_STARTER_YEARLY,
@@ -83,6 +89,7 @@ export const TIERS: Tier[] = [
       "Snowball & Avalanche payoff plans",
       "Unlimited debts & statement import",
     ],
+    bestFor: "you want a payoff plan and answers about your own numbers.",
     stripe: {
       monthly: process.env.NEXT_PUBLIC_STRIPE_PREMIUM_MONTHLY,
       annual: process.env.NEXT_PUBLIC_STRIPE_PREMIUM_YEARLY,
@@ -101,6 +108,7 @@ export const TIERS: Tier[] = [
       "Bank sync fills in balances, debts & APRs",
       "Plan Autopilot drafts each paycheck's plan before payday",
     ],
+    bestFor: "you would rather connect accounts than type in balances.",
     stripe: {
       monthly: process.env.NEXT_PUBLIC_STRIPE_CONNECTED_MONTHLY,
       annual: process.env.NEXT_PUBLIC_STRIPE_CONNECTED_YEARLY,

@@ -12,7 +12,7 @@ export default function TermsPage() {
     <div className="min-h-screen bg-[#020617] text-white py-12">
       <div className="max-w-4xl mx-auto px-6">
         <h1 className="text-4xl font-bold mb-2">Terms of Service</h1>
-        <p className="text-gray-500 text-sm mb-8">Last updated: June 20, 2026</p>
+        <p className="text-gray-500 text-sm mb-8">Last updated: January 1, 2027</p>
 
         <div className="space-y-6 text-gray-300 text-sm leading-relaxed">
           <section>
@@ -102,13 +102,16 @@ export default function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-xl font-bold text-white mb-3">6. Credit Card Connections (when available)</h2>
+            <h2 className="text-xl font-bold text-white mb-3">6. Bank and Credit Card Connections</h2>
             <p>
-              The Autopilot tier, when launched, will let you connect a credit card through
-              Plaid Inc. to import read-only account information such as balances and liabilities.
-              The Service does not move money, initiate payments or transfers, or store your credit
-              card login credentials. You may disconnect linked accounts at any time. See our Privacy
-              Policy for details.
+              The Autopilot plan lets you connect bank, credit card and loan accounts through Plaid
+              Inc. to import read-only account information such as balances and debt details. The
+              Service does not move money, initiate payments or transfers, or receive your bank or
+              card login credentials. Connected information can be delayed or incomplete depending on
+              your financial institution, so check important figures against your own statements. You
+              may disconnect connected accounts at any time. See our{" "}
+              <a href="/privacy" className="text-green-500 hover:text-green-400">Privacy Policy</a>{" "}
+              for details.
             </p>
           </section>
 
