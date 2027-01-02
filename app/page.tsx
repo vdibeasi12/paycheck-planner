@@ -17,6 +17,7 @@ import DebtPayoffMoment from './components/home/DebtPayoffMoment'
 import Differentiation from './components/home/Differentiation'
 import SafeToSpendShowcase from './components/home/SafeToSpendShowcase'
 import WalkthroughVideo from './components/home/WalkthroughVideo'
+import PopularGuides from './components/home/PopularGuides'
 import { buildHomeSample, formatUsd, HOME_SAMPLE_SERVER_DATE } from '@/lib/homeSample'
 
 // SSR can't tell native from web, so it always renders this page's real
@@ -480,6 +481,8 @@ export default function HomePage() {
         </div>
       </section>
       )}
+
+      <PopularGuides />
 
       {/* Final CTA */}
       <section className="relative z-10 border-t border-gray-800 py-24 md:py-32" style={{ background: 'linear-gradient(180deg, transparent, rgba(34,197,94,0.08))' }}>

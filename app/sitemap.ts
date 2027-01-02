@@ -50,7 +50,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // and it appears here on the next build, no manual sitemap edit needed.
   const blogPages: MetadataRoute.Sitemap = getAllPosts().map((post) => ({
     url: `${base}/blog/${post.slug}`,
-    lastModified: new Date(post.publishedAt),
+    lastModified: new Date(post.updatedAt ?? post.publishedAt),
     changeFrequency: "monthly",
     priority: 0.6,
   }))

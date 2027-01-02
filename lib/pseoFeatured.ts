@@ -20,7 +20,8 @@
 
 import { money, salarySlug, debtSlug, type SalaryPageData, type DebtPageData } from "./pseoPages"
 
-export const FEATURED_SALARY_AMOUNTS = [40_000, 50_000, 60_000]
+// Jan 2 2027: $70k, $80k, $120k and $140k added (see salary70k below).
+export const FEATURED_SALARY_AMOUNTS = [40_000, 50_000, 60_000, 70_000, 80_000, 120_000, 140_000]
 export const FEATURED_DEBT_AMOUNTS = [5_000, 10_000, 20_000]
 
 export function isFeaturedSalary(amount: number): boolean {
@@ -188,10 +189,191 @@ function salary60k(d: SalaryPageData): FeaturedContent {
   }
 }
 
+// Jan 2 2027: Search Console showed these four salaries earning more search
+// impressions than any other page on the site ($120k at position 10, $140k
+// at 12, $70k at 19, $80k at 26) right before the Dec 7 noindex took them
+// out. Vince approved bringing them back with writing of their own, the
+// same standard as $40k-$60k.
+
+function salary70k(d: SalaryPageData): FeaturedContent {
+  const { breakdown: b, split, bracket, retirement, paychecks, payoffExample, rent } = d
+  const overLine = Math.max(0, d.amount - bracket.startsAtGross)
+  const contributionYear = retirement.monthlyContribution * 12
+  return {
+    sections: [
+      {
+        heading: "Only a sliver of $70,000 is taxed at the higher rate",
+        paragraphs: [
+          `${money(d.amount)} sits just past the start of the ${pct(bracket.rate)} federal bracket. For a single filer in ${b.taxYear}, the higher rate begins at about ${money(bracket.startsAtGross)} of salary, so only the last ${money(overLine)} or so of your pay is taxed at ${pct(bracket.rate)}. Everything below that line is taxed exactly as it would be on a smaller paycheck.`,
+          `That also explains why a modest retirement contribution does more here than people expect. A ${retirement.percent}% traditional 401(k) contribution is about ${money(contributionYear)} a year -- more than the slice above the line -- so part of it comes off income that would have been taxed at ${pct(bracket.rate)}. Your take-home drops about ${money(retirement.monthlyTakeHomeDrop)} a month, not the full ${money(retirement.monthlyContribution)}.`,
+        ],
+      },
+      {
+        heading: "How the paychecks line up with the rent",
+        paragraphs: [
+          `Paid every two weeks, ${money(d.amount)} comes to about ${money(paychecks.biweekly)} per check; paid twice a month, about ${money(paychecks.semimonthly)}. Rent of ${money(rent.comfortable)} (25% of gross) takes most of one biweekly check, which is the most common way people at this salary split things: one paycheck covers housing, the other covers everything else.`,
+          `The catch with biweekly pay is that a month usually has two paychecks but rent is due once. Setting aside half the rent from each check, rather than paying it all from whichever one lands first, keeps the other bills from getting squeezed in the weeks after rent day.`,
+        ],
+      },
+      {
+        heading: "What $70,000 can do to a credit card balance",
+        paragraphs: [
+          `The 50/30/20 split on ${money(b.netMonthly)} of monthly take-home puts ${money(split.needs)} toward needs, ${money(split.wants)} toward wants and ${money(split.savingsAndDebt)} toward savings and debt. That last number is the one that changes lives.`,
+          payoffExample.nonAmortizing
+            ? `Pointed at a credit card, it clears a typical balance far faster than minimum payments ever would.`
+            : `Sent at a ${money(payoffExample.startingBalance)} credit card at ${payoffExample.apr}% APR, ${money(split.savingsAndDebt)} a month clears it in about ${years(payoffExample.months)} with roughly ${money(payoffExample.totalInterest)} of interest. On minimum payments the same card can take many years. At this income, a card balance is a short project, not a long sentence -- if the money is actually pointed at it.`,
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: `How much is ${money(d.amount)} a year biweekly?`,
+        a: `About ${money(paychecks.biweekly)} per paycheck after estimated ${b.taxYear} federal income tax, Social Security and Medicare, paid 26 times a year. Twice-a-month pay works out to about ${money(paychecks.semimonthly)} per paycheck.`,
+      },
+      {
+        q: `Is ${money(d.amount)} a year good money for one person?`,
+        a: `It's comfortable in most of the country. Take-home is about ${money(b.netMonthly)} a month, rent near ${money(rent.comfortable)} leaves a full 50/30/20 budget with ${money(split.savingsAndDebt)} a month for savings and debt, and only the top ${money(overLine)} of the salary is taxed at ${pct(bracket.rate)}.`,
+      },
+    ],
+  }
+}
+
+function salary80k(d: SalaryPageData): FeaturedContent {
+  const { breakdown: b, paychecks, hourly, emergencyFund, split, rent } = d
+  const carMax = Math.round((d.amount / 12) * 0.1)
+  const threePaycheckBonus = paychecks.biweekly * 2
+  return {
+    sections: [
+      {
+        heading: "$80,000 a year, paycheck by paycheck",
+        paragraphs: [
+          `Here is what ${money(d.amount)} looks like after estimated ${b.taxYear} federal income tax, Social Security and Medicare, for a single filer with no state income tax: about ${money(paychecks.weekly)} a week, ${money(paychecks.biweekly)} every two weeks, ${money(paychecks.semimonthly)} twice a month, or ${money(paychecks.monthly)} once a month. Before tax, it works out to ${cents(hourly.gross)} an hour.`,
+          `If you live in a state with an income tax, or your employer takes out health insurance or retirement contributions, your actual check will be smaller. Those deductions vary too much to guess, so start from your latest pay stub and use these figures as the ceiling.`,
+        ],
+      },
+      {
+        heading: "The two bonus paychecks most people waste",
+        paragraphs: [
+          `Biweekly pay means 26 paychecks a year, not 24. Two months each year bring a third check, and at this salary those two extra checks are worth about ${money(threePaycheckBonus)} together. Because your regular bills are already covered by the usual two checks, that money is free to do whatever you decide in advance.`,
+          `Decided in advance is the key. Left alone, a third paycheck tends to disappear into a nicer weekend. Pointed at a goal -- six months of expenses (about ${money(emergencyFund.sixMonths)} here), a card balance, or next year's car insurance -- it moves a goal forward by weeks each time.`,
+        ],
+      },
+      {
+        heading: "How much car fits an $80,000 budget",
+        paragraphs: [
+          `A widely used rule for car buying is 20/4/10: put 20% down, finance for no more than four years, and keep the total monthly cost of the car -- payment plus insurance -- under 10% of gross income. On ${money(d.amount)} that ceiling is about ${money(carMax)} a month.`,
+          `Stacked on rent of ${money(rent.comfortable)}, that still leaves the ${money(split.savingsAndDebt)} a month the 50/30/20 split sets aside for savings and debt. Stretching to a six- or seven-year loan to afford a pricier car is where budgets at this income usually start to slip: the payment looks fine, but the loan outlasts the car's best years.`,
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: `What is ${money(d.amount)} a year biweekly after taxes?`,
+        a: `About ${money(paychecks.biweekly)} per paycheck, before any state tax, health insurance or retirement deductions. Weekly pay is about ${money(paychecks.weekly)} and twice-a-month pay about ${money(paychecks.semimonthly)}.`,
+      },
+      {
+        q: `How much car can I afford on ${money(d.amount)} a year?`,
+        a: `Using the 20/4/10 rule, keep the car payment plus insurance under about ${money(carMax)} a month (10% of gross monthly pay), with 20% down and a loan of four years or less.`,
+      },
+    ],
+  }
+}
+
+function salary120k(d: SalaryPageData): FeaturedContent {
+  const { breakdown: b, bracket, roomToNextBracket, split, keepPerThousand } = d
+  const nextRate = bracket.nextRate
+  const savedPerThousand = Math.round(1000 * bracket.rate)
+  const yearlySavings = split.savingsAndDebt * 12
+  return {
+    sections: [
+      {
+        heading: "One raise away from the 24% bracket",
+        paragraphs: [
+          roomToNextBracket !== null && nextRate !== null
+            ? `At ${money(d.amount)}, the last dollars of your salary are taxed at ${pct(bracket.rate)}, and the ${pct(nextRate)} bracket begins only about ${money(roomToNextBracket)} higher. A raise or bonus past that point means the dollars above the line are taxed at ${pct(nextRate)} -- the dollars below it are not touched.`
+            : `Your top dollars are taxed at ${pct(bracket.rate)}, and only the dollars above each bracket line are ever taxed at the higher rate.`,
+          `Right now you keep about ${money(keepPerThousand)} of each extra $1,000 after federal tax, Social Security and Medicare. That is still most of it, which is why turning down overtime or a raise to "stay in a lower bracket" never makes sense.`,
+        ],
+      },
+      {
+        heading: "Every pre-tax dollar saves you real money here",
+        paragraphs: [
+          `Because your top dollars sit in the ${pct(bracket.rate)} bracket, each $1,000 you move into a traditional 401(k) or HSA lowers your federal income tax by about ${money(savedPerThousand)}. That tax break is the same whether you contribute 1% or the yearly maximum, so it pays to find out how much your plan allows and how much of it you're using.`,
+          `If you would cross into the next bracket with a raise, pre-tax contributions can also keep more of the new money in the lower bracket. Check your employer match first -- it's the highest return available to you -- then decide how much more to add.`,
+        ],
+      },
+      {
+        heading: "Why six figures can still feel tight",
+        paragraphs: [
+          `Take-home at ${money(d.amount)} is about ${money(b.netMonthly)} a month. That's a strong income, yet many people at this level still feel like the money runs out before the next paycheck. The usual reason isn't one big expense -- it's that every category grew a little when the income did: a bigger apartment, a newer car, more subscriptions and dinners out.`,
+          `The 50/30/20 split gives ${money(split.wants)} a month to wants and ${money(split.savingsAndDebt)} to savings and debt -- about ${money(yearlySavings)} a year. Moving that savings share out automatically on payday, before it can blend into spending, is what makes a six-figure salary actually build wealth.`,
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: `What is ${money(d.amount)} a year after taxes per month?`,
+        a: `About ${money(b.netMonthly)} a month after estimated ${b.taxYear} federal income tax, Social Security and Medicare, for a single filer with no state income tax -- roughly ${money(b.netBiweekly)} per biweekly paycheck.`,
+      },
+      {
+        q: `How much tax does a 401(k) save on ${money(d.amount)}?`,
+        a: `Each $1,000 contributed to a traditional 401(k) lowers federal income tax by about ${money(savedPerThousand)} at this salary, because your top dollars are taxed at ${pct(bracket.rate)}.`,
+      },
+    ],
+  }
+}
+
+function salary140k(d: SalaryPageData): FeaturedContent {
+  const { breakdown: b, rent, emergencyFund, split, keepPerThousand, roomToNextBracket, bracket } = d
+  const rentGap = Math.round(rent.thirtyPercent - rent.comfortable)
+  const rentGapYear = rentGap * 12
+  return {
+    sections: [
+      {
+        heading: `Just because a landlord approves ${money(rent.landlordMax)} rent doesn't mean you should`,
+        paragraphs: [
+          `At ${money(d.amount)}, most landlords will approve you for rent up to about ${money(rent.landlordMax)} a month, and the 30% rule lands on the same number. That's ${rent.thirtyPercentShareOfTakeHome}% of the ${money(b.netMonthly)} you actually take home.`,
+          `Choosing a place closer to ${money(rent.comfortable)} frees about ${money(rentGap)} a month, or ${money(rentGapYear)} a year. Over a three-year lease that is the difference between starting your next move with a large down payment saved and starting it from zero. High earners rarely go broke from one bad decision; they go flat from fixed costs that were set too high.`,
+        ],
+      },
+      {
+        heading: "Six months of cushion, because the stakes are higher",
+        paragraphs: [
+          `Bigger incomes usually come with bigger fixed costs, and higher-paying roles can take longer to replace after a layoff. That's why six months of expenses, not three, is the better target here: about ${money(emergencyFund.sixMonths)} at this salary's needs budget.`,
+          `Kept in a high-yield savings account, that fund earns interest while it waits, and it turns a job search into an inconvenience instead of an emergency. Once it's full, everything the budget sets aside can go to retirement and other goals without a nagging "what if."`,
+        ],
+      },
+      {
+        heading: `Where ${money(split.savingsAndDebt)} a month can go`,
+        paragraphs: [
+          `The 50/30/20 split on this income sets aside ${money(split.savingsAndDebt)} a month for savings and extra debt payments. With no high-interest debt, that is roughly ${money(split.savingsAndDebt * 12)} a year to divide between the emergency fund, retirement accounts and shorter-term goals like a home.`,
+          roomToNextBracket !== null && bracket.nextRate !== null
+            ? `Your top dollars are taxed at ${pct(bracket.rate)}, and the ${pct(bracket.nextRate)} bracket doesn't begin until about ${money(roomToNextBracket)} more of salary, so raises in the next few years keep about ${money(keepPerThousand)} of every extra $1,000 after federal tax, Social Security and Medicare.`
+            : `Raises keep about ${money(keepPerThousand)} of every extra $1,000 after federal tax, Social Security and Medicare.`,
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: `How much rent can I afford making ${money(d.amount)}?`,
+        a: `Up to about ${money(rent.thirtyPercent)} a month under the 30%-of-gross rule, which is also roughly what landlords approve. A more comfortable target is about ${money(rent.comfortable)} (25% of gross), which frees about ${money(rentGap)} a month for savings.`,
+      },
+      {
+        q: `How big should my emergency fund be on ${money(d.amount)}?`,
+        a: `About ${money(emergencyFund.sixMonths)} for six months of needs, or ${money(emergencyFund.threeMonths)} for three. Six months is the safer target at higher incomes, where fixed costs are larger and job searches can take longer.`,
+      },
+    ],
+  }
+}
+
 export function featuredSalaryContent(d: SalaryPageData): FeaturedContent | null {
   if (d.amount === 40_000) return salary40k(d)
   if (d.amount === 50_000) return salary50k(d)
   if (d.amount === 60_000) return salary60k(d)
+  if (d.amount === 70_000) return salary70k(d)
+  if (d.amount === 80_000) return salary80k(d)
+  if (d.amount === 120_000) return salary120k(d)
+  if (d.amount === 140_000) return salary140k(d)
   return null
 }
 
